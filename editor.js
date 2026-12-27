@@ -430,23 +430,25 @@ function editEffect(o){
     if(/^data:image\/(jpeg|png|webp|avif);/i.test(source.url))file=await (await fetch(source.url)).blob()
     else{await image.decode();let c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;c.getContext('2d').drawImage(image,0,0);file=await new Promise(r=>c.toBlob(r))}
     if(!file)throw Error()
-    reply('source',{blob:file,name:source.name})
+    reply('source',{blob:file,name:source.name,project:source.effectProject})
    }catch{reply('error')}
    return
   }
-  if(type!=='result'||busy||!['replace','add','paper'].includes(mode))return
+  if(type!=='result'||busy||!['replace','add','paper','batch'].includes(mode))return
   busy=true
   try{
-   const asset=await decodeEffect(blob)
+   const decoded=await decodeTransfer(e.data)
    const f=boards.find(v=>v.uid===board),t=f?.items.find(v=>v.id===layerId)
    if(projectId!==project||!t||t.src!==revision||t.lock||t.hide)throw Error('원래 프로젝트와 레이어 상태를 확인하세요. 새 도안으로도 보낼 수 있어요.')
    if(f!==d)activate(f,true)
-   const id=registerEffect(asset)
-   if(mode==='replace'){t.src=revision=id;sel=[t.id]}
+   if(mode==='replace'){t.src=revision=registerEffect(decoded[0]);sel=[t.id]}
    else{
-    let v={...t,id:uid(),src:id,path:[...t.path],name:mode==='paper'?'종이 조각':t.name+' · 효과'}
-    if(mode==='paper')Object.assign(v,{alpha:1,blend:'source-over',shadow:false,sw:0,light:0,contrast:0,gray:false,hue:0,saturation:0,blur:0})
-    d.items.splice(d.items.indexOf(t)+1,0,v);sel=[v.id]
+    const created=decoded.map(a=>{
+      const v={...t,id:uid(),src:registerEffect(a),path:[...t.path],name:a.label||t.name+' · 효과'}
+      if(mode==='paper'||mode==='batch')Object.assign(v,{alpha:1,blend:a.blend,shadow:false,sw:0,light:0,contrast:0,gray:false,hue:0,saturation:0,blur:0})
+      return v
+    })
+    d.items.splice(d.items.indexOf(t)+1,0,...created);sel=created.map(v=>v.id)
    }
    commit();say('Effect Studio에서 받았어요');reply('done')
   }catch(err){reply('error',{message:err.message})}finally{busy=false}
@@ -459,8 +461,21 @@ async function decodeEffect(blob){
  let im=new Image();im.src=url;await im.decode()
  return {im,url}
 }
-function registerEffect({im,url}){
- let id=uid();pool[id]={name:'Effect Studio.png',url};uploads.unshift(id);cache.set(id,im);return id
+async function decodeTransfer(message){
+ const list=message.mode==='batch'?message.batch:[message]
+ if(!Array.isArray(list)||!list.length)throw Error('레이어를 확인하세요.')
+ const decoded=[]
+ for(const entry of list){
+  const data=await decodeEffect(entry.blob)
+  data.label=String(entry.label||entry.name||(message.mode==='paper'?'종이 조각':'')).slice(0,90)
+  data.blend=['multiply','screen','overlay','soft-light','difference'].includes(entry.blend)?entry.blend:'source-over'
+  if(entry.project?.format==='effect-studio')data.effectProject=entry.project
+  decoded.push(data)
+ }
+ return decoded
+}
+function registerEffect({im,url,effectProject}){
+ let id=uid();pool[id]={name:'Effect Studio.png',url,effectProject};uploads.unshift(id);cache.set(id,im);return id
 }
 function receiveEffectProject(){
  if(!incomingEffect||!opener)return
@@ -469,12 +484,12 @@ function receiveEffectProject(){
   if(e.origin!==location.origin||e.source!==opener||e.data?.token!==token||e.data.type!=='result')return
   window.removeEventListener('message',receive)
   try{
-   let asset=await decodeEffect(e.data.blob),w=asset.im.naturalWidth,h=asset.im.naturalHeight
+   let decoded=await decodeTransfer(e.data),asset=decoded[0],w=asset.im.naturalWidth,h=asset.im.naturalHeight
    if(dirty||d.items.length)throw Error()
    let scale=Math.min(1,24000/Math.max(w,h));w=Math.round(w*scale);h=Math.round(h*scale)
    Object.assign(d,{w:Math.max(16,w),h:Math.max(16,h),title:'Effect Studio',transparent:true})
-   let o=Object.assign(item('image',0,0,w,h),{name:'Effect Studio',src:registerEffect(asset),ratio:true})
-   add([o]);fit();opener.postMessage({token,type:'done'},location.origin)
+   const items=decoded.map(a=>Object.assign(item('image',0,0,w,h),{name:a.label||'Effect Studio',src:registerEffect(a),ratio:true,blend:a.blend}))
+   add(items);fit();opener.postMessage({token,type:'done'},location.origin)
   }catch{opener.postMessage({token,type:'error'},location.origin)}
  }
  window.addEventListener('message',receive)

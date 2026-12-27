@@ -73,7 +73,7 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);let k=horizontal?'y':'x',g=
 }}
 function context(e,entries){e.preventDefault();let m=$('menu');m.innerHTML='';for(let [txt,fn] of entries){let b=document.createElement('button');b.textContent=txt;b.onclick=()=>{m.hidden=true;fn()};m.append(b)}m.hidden=false;m.style.left=limit(e.clientX,0,innerWidth-m.offsetWidth)+'px';m.style.top=limit(e.clientY,0,innerHeight-m.offsetHeight)+'px'}
 document.addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true})
-function actions(){return [['복제　Ctrl+D',()=>copy(list())],['맨 앞으로',()=>{d.items=d.items.filter(o=>!sel.includes(o.id)).concat(list());commit()}],['맨 뒤로',()=>{d.items=list().concat(d.items.filter(o=>!sel.includes(o.id)));commit()}],['선택에 맞춤',fitSelected],...(sel.length>1?[['그룹 만들기',()=>groupItems(false)]]:[]),['그룹 해제',()=>groupItems(true)],['잠금',()=>patch('lock',true)],['숨기기',()=>patch('hide',true)],['삭제',remove]]}
+function actions(){return [...(sel.length===1&&list()[0]?.kind==='image'?[['Effect Studio에서 편집 ↗',()=>editEffect(list()[0])]]:[]),['복제　Ctrl+D',()=>copy(list())],['맨 앞으로',()=>{d.items=d.items.filter(o=>!sel.includes(o.id)).concat(list());commit()}],['맨 뒤로',()=>{d.items=list().concat(d.items.filter(o=>!sel.includes(o.id)));commit()}],['선택에 맞춤',fitSelected],...(sel.length>1?[['그룹 만들기',()=>groupItems(false)]]:[]),['그룹 해제',()=>groupItems(true)],['잠금',()=>patch('lock',true)],['숨기기',()=>patch('hide',true)],['삭제',remove]]}
 $('stage').oncontextmenu=e=>{stage.setPointersPositions(e);let p=point(),hits=d.items.filter(o=>!o.hide&&!o.lock&&K.Util.haveIntersection(nodes[o.id].getClientRect({relativeTo:layer}),{...p,width:1,height:1})).reverse()
 if(hits.length&&!hits.some(o=>sel.includes(o.id)))select([hits[0].id])
 context(e,[...(sel.length?actions():[['새 프레임',()=>addBoard(p.x+d.left,p.y+d.top)],['프레임 복제',()=>addBoard(undefined,undefined,undefined,undefined,true)],['전체 보기',fitAll]]),...hits.map(o=>['선택 › '+o.name,()=>select([o.id],true,true)])])}
@@ -287,11 +287,11 @@ h+=sec('정렬',row(...['⇤','↔','⇥','⤒','↕','⤓'].map((v,i)=>btn('al'
 if(a.length>1||o.path.length)h+=row(btn('group','그룹'),btn('ungroup','그룹 해제'))
 if(a.length===1)h+=sec('위치와 크기',row(field('x','X',o.x),field('y','Y',o.y)),row(field('w','너비',o.w,1),o.kind==='text'?field('fs','글자 크기',o.fs,1,3000):field('h','높이',o.h,1)),o.kind==='image'?row(btn('ratio',o.ratio?'✓ 비율 유지':'비율 자유')):'',row(field('angle','회전 °',o.angle,-360,360),field('alpha','불투명도 %',o.alpha*100,0,100)))
 if(a.length===1&&o.kind==='text')h+=sec('텍스트','<textarea id="f-text">'+esc(o.text)+'</textarea>',choice('font',[...new Set([o.font,'Malgun Gothic','Batang','Gulim','Arial','Arial Black','Georgia','Impact','Times New Roman','Consolas','Courier New','Segoe UI'])].map(f=>[f,f]),o.font),row(btn('bold',o.bold?'✓ 굵게':'굵게'),btn('italic',o.italic?'✓ 기울임':'기울임')),choice('align',[['left','왼쪽'],['center','가운데'],['right','오른쪽']],o.align),row(field('spacing','자간',o.spacing,-50,500,.5),field('lh','행간',o.lh,.3,8,.05)))
-if(a.length===1&&o.kind==='image')h+=sec('이미지 자르기',row(btn('cropOpen','직접 자르기'),btn('swapImage','사진 교체')),field('crop','확대 배율',o.crop,1,10,.01,'range'),field('cx','가로 위치',o.cx,0,1,.01,'range'),field('cy','세로 위치',o.cy,0,1,.01,'range'),row(btn('resetCrop','원본 비율'),btn('fillFrame','화면 채우기')))+sec('이미지 보정',field('contrast','대비',o.contrast,-99,99,1,'range'),field('light','밝기',o.light,-1,1,.01,'range'),row(btn('gray',o.gray?'✓ 흑백':'흑백'),btn('resetFx','전체 보정 초기화')))
+if(a.length===1&&o.kind==='image')h+=sec('이미지 자르기',row(btn('effectOpen','Effect Studio에서 편집 ↗','원본 사진을 새 탭에서 편집합니다')),row(btn('cropOpen','직접 자르기'),btn('swapImage','사진 교체')),field('crop','확대 배율',o.crop,1,10,.01,'range'),field('cx','가로 위치',o.cx,0,1,.01,'range'),field('cy','세로 위치',o.cy,0,1,.01,'range'),row(btn('resetCrop','원본 비율'),btn('fillFrame','화면 채우기')))+sec('이미지 보정',field('contrast','대비',o.contrast,-99,99,1,'range'),field('light','밝기',o.light,-1,1,.01,'range'),row(btn('gray',o.gray?'✓ 흑백':'흑백'),btn('resetFx','전체 보정 초기화')))
 h+=extras(o,a.length===1);h+=sec('스타일',!['image','line'].includes(o.kind)?row(field('fill','채우기',o.fill,0,0,1,'color'),field('hex','HEX',o.fill,0,0,1,'text')):'',row(field('stroke','선 색상',o.stroke,0,0,1,'color'),field('sw','선 두께',o.sw,0,500)),['image','rect'].includes(o.kind)?field('radius','모서리',o.radius,0,5000):'')
 p.innerHTML=h
 on('copyStyle',()=>styles(true));on('pasteStyle',()=>styles(false))
-if($('cropOpen')){on('resetColor',()=>$('resetFx').click());on('cropOpen',()=>cropEditor(o));on('swapImage',()=>swapImage(o))}
+if($('cropOpen')){on('effectOpen',()=>editEffect(o));on('resetColor',()=>$('resetFx').click());on('cropOpen',()=>cropEditor(o));on('swapImage',()=>swapImage(o))}
 if($('f-fontName')){$('f-fontName').style.fontFamily=o.font;$('f-fontName').title='이 기기에 설치된 글꼴의 정확한 이름을 입력하세요'}
 if($('headline'))for(let [id,ratio,bold,lh,spacing] of [['headline',.08,true,1.1,-1],['bodyType',.032,false,1.6,0],['captionType',.022,false,1.4,1]])on(id,()=>{Object.assign(o,{fs:Math.max(1,Math.round(d.w*ratio)),bold,lh,spacing});commit()})
 if($('group')){on('group',()=>groupItems(false));on('ungroup',()=>groupItems(true))}on('up',()=>move(sel,1));on('down',()=>move(sel,-1));on('delete',remove);on('dup',()=>copy(a))
@@ -359,9 +359,9 @@ function read(store,key){return new Promise((resolve,reject)=>{let req=db.transa
 async function resume(key){let row=await read('works',key);if(!row)return false;let images=Object.fromEntries(await Promise.all(row.assets.map(async id=>[id,await read('files',key+':'+id)])));load({doc:row.doc,images},key,row.view);$('status').textContent='기기에 저장됨';db.transaction('meta','readwrite').objectStore('meta').put(key,'last');return true}
 on('library',()=>{if(!db)return say('브라우저 저장소를 사용할 수 없어요');flush();let entries=[],req=db.transaction('works').objectStore('works').openCursor();req.onsuccess=()=>{let c=req.result;if(c){entries.push([c.key,c.value]);c.continue();return}
 $('projects').replaceChildren();for(let [id,v] of entries.sort((a,b)=>b[1].time-a[1].time)){let b=document.createElement('button');b.textContent=(id===projectId?'●  ':'')+v.doc.title+'  ·  '+v.doc.frames.length+'개 프레임  /  '+new Date(v.time).toLocaleString();b.onclick=async()=>{$('shelf').close();try{await resume(id)}catch{say('프로젝트를 열 수 없어요')}};$('projects').append(b)}if(!entries.length)$('projects').textContent='아직 저장한 도안이 없어요.';$('shelf').showModal()}})
-function start(){ready=true;if(dirty)schedule()}
+function start(){ready=true;receiveEffectProject();if(dirty)schedule()}
 try{let r=indexedDB.open('forma-pages-editor-v1',2);r.onupgradeneeded=()=>{for(let k of ['works','files','meta','draft'])if(!r.result.objectStoreNames.contains(k))r.result.createObjectStore(k)};r.onerror=start;r.onblocked=()=>say('이전 Forma 탭을 닫고 새로고침하세요')
-r.onsuccess=async()=>{db=r.result;db.onversionchange=()=>db.close();try{let id=await read('meta','last');if(!dirty&&id&&await resume(id))return
+r.onsuccess=async()=>{db=r.result;db.onversionchange=()=>db.close();try{if(incomingEffect&&opener)return;let id=await read('meta','last');if(!dirty&&id&&await resume(id))return
 let old=await read('draft','recent');if(old&&!dirty){load(old);ready=true;schedule();say('V1 도안을 새 프로젝트로 복원했어요')}}catch{say('복원 실패 · JSON을 열어 주세요')}finally{start()}}}catch{start()}
 
 function download(blob,ext){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=d.title.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
@@ -410,6 +410,77 @@ window.onblur=()=>{space=false;setTool(tool)}
 on('help',()=>ask('Forma 2.5 사용법','사진 더블클릭 · 직접 자르기 (원본 기준)\nCtrl+Alt+C / V 스타일 복사와 붙여넣기\nF 프레임 · Shift+1 전체 · Shift+2 선택 맞춤\\nCtrl+R 눈금자 · 눈금자에서 끌어 안내선 추가 · 더블클릭 삭제\\nV 선택 · H 화면 이동 · I 이미지 가져오기\nR 사각형 · O 원 · L 선 · S 별 · T 텍스트\n\n클릭 또는 드래그로 생성 · 글자는 더블클릭해 편집\nShift를 누르고 클릭해 다중 선택 · 방향키로 1px, Shift와 함께 10px 이동\nAlt + 드래그　복제 이동 · Ctrl+클릭 그룹 내부 선택\n레이어 행을 끌어 순서 변경 · [ ] 앞뒤 이동\nCtrl+G 그룹 · Ctrl+Shift+G 그룹 해제\nCtrl+D 복제 · Ctrl+C / V 복사와 붙여넣기\nCtrl+Z 실행 취소 · Ctrl+Y 다시 실행\n\n휠로 스크롤 · Shift+휠로 가로 이동 · 0 화면 맞춤\n이미지 자르기는 확대 후 가로·세로 위치 조절\n\n브라우저에 프로젝트별로 자동 저장합니다. 이미지는 브라우저 안에서만 처리됩니다. 도안별 보관은 Ctrl+S로 JSON을 저장하세요. PNG에는 프레임 내부만 담깁니다.'))
 const measure=document.createElement('div');measure.style.cssText='position:absolute;bottom:80px;left:25px;background:#6047ed;color:white;padding:5px;border-radius:5px;pointer-events:none';measure.hidden=true;$('area').append(measure)
 function hitFrame(p){return [d,...boards.filter(f=>f!==d)].find(f=>p.x>=f.left-d.left&&p.x<=f.left-d.left+f.w&&p.y>=f.top-d.top&&p.y<=f.top-d.top+f.h)}
+
+// Each editing tab is bound to one project, frame, layer and source revision.
+const incomingEffect=location.hash.match(/^#effect=([a-f0-9-]{36})$/)?.[1]
+function editEffect(o){
+ if(location.protocol==='file:')return say('GitHub Pages에서 연동할 수 있어요')
+ const token=crypto.randomUUID(),target=window.open('/effect-studio/#forma='+token,'_blank')
+ if(!target)return say('팝업을 허용하고 다시 시도하세요')
+ const project=projectId,board=d.uid,layerId=o.id,source=pool[o.src],image=preload(o.src)
+ let revision=o.src,busy=false
+ const timer=setInterval(()=>{if(target.closed){clearInterval(timer);window.removeEventListener('message',receive)}},3000)
+ function reply(type,extra={}){target.postMessage({token,type,...extra},location.origin)}
+ async function receive(e){
+  if(e.origin!==location.origin||e.source!==target||e.data?.token!==token)return
+  const {type,mode,blob}=e.data
+  if(type==='ready'){
+   try{
+    let file
+    if(/^data:image\/(jpeg|png|webp|avif);/i.test(source.url))file=await (await fetch(source.url)).blob()
+    else{await image.decode();let c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;c.getContext('2d').drawImage(image,0,0);file=await new Promise(r=>c.toBlob(r))}
+    if(!file)throw Error()
+    reply('source',{blob:file,name:source.name})
+   }catch{reply('error')}
+   return
+  }
+  if(type!=='result'||busy||!['replace','add','paper'].includes(mode))return
+  busy=true
+  try{
+   const asset=await decodeEffect(blob)
+   const f=boards.find(v=>v.uid===board),t=f?.items.find(v=>v.id===layerId)
+   if(projectId!==project||!t||t.src!==revision||t.lock||t.hide)throw Error('원래 프로젝트와 레이어 상태를 확인하세요. 새 도안으로도 보낼 수 있어요.')
+   if(f!==d)activate(f,true)
+   const id=registerEffect(asset)
+   if(mode==='replace'){t.src=revision=id;sel=[t.id]}
+   else{
+    let v={...t,id:uid(),src:id,path:[...t.path],name:mode==='paper'?'종이 조각':t.name+' · 효과'}
+    if(mode==='paper')Object.assign(v,{alpha:1,blend:'source-over',shadow:false,sw:0,light:0,contrast:0,gray:false,hue:0,saturation:0,blur:0})
+    d.items.splice(d.items.indexOf(t)+1,0,v);sel=[v.id]
+   }
+   commit();say('Effect Studio에서 받았어요');reply('done')
+  }catch(err){reply('error',{message:err.message})}finally{busy=false}
+ }
+ window.addEventListener('message',receive)
+}
+async function decodeEffect(blob){
+ if(!(blob instanceof Blob)||blob.type!=='image/png')throw Error('PNG 전송 실패')
+ let url=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
+ let im=new Image();im.src=url;await im.decode()
+ return {im,url}
+}
+function registerEffect({im,url}){
+ let id=uid();pool[id]={name:'Effect Studio.png',url};uploads.unshift(id);cache.set(id,im);return id
+}
+function receiveEffectProject(){
+ if(!incomingEffect||!opener)return
+ const token=incomingEffect
+ async function receive(e){
+  if(e.origin!==location.origin||e.source!==opener||e.data?.token!==token||e.data.type!=='result')return
+  window.removeEventListener('message',receive)
+  try{
+   let asset=await decodeEffect(e.data.blob),w=asset.im.naturalWidth,h=asset.im.naturalHeight
+   if(dirty||d.items.length)throw Error()
+   let scale=Math.min(1,24000/Math.max(w,h));w=Math.round(w*scale);h=Math.round(h*scale)
+   Object.assign(d,{w:Math.max(16,w),h:Math.max(16,h),title:'Effect Studio',transparent:true})
+   let o=Object.assign(item('image',0,0,w,h),{name:'Effect Studio',src:registerEffect(asset),ratio:true})
+   add([o]);fit();opener.postMessage({token,type:'done'},location.origin)
+  }catch{opener.postMessage({token,type:'error'},location.origin)}
+ }
+ window.addEventListener('message',receive)
+ opener.postMessage({token,type:'ready'},location.origin)
+}
+if(incomingEffect)window.history.replaceState(null,'',location.pathname+location.search)
 resize();init(blank())
 
 

@@ -1,0 +1,86 @@
+body{--bg:#fff;--line:#e6e6e6;--sub:#707070;--ink:#202020;--input:#f5f5f5;--hover:#eee;--selected:color-mix(in srgb,var(--accent) 14%,var(--bg));--v:#6548ed;--space:12px;font-size:12px;color:var(--ink);background:var(--bg)}
+body.dark{color-scheme:dark;--bg:#2c2c2c;--line:#444;--ink:#f4f4f4;--input:#383838;--sub:#bdbdbd;--hover:#454545;--v:#ad9cff}
+body.dense{--space:8px;font-size:11px}
+body :is(header,aside,dialog,.tools,#menu,#tools,#penBar,#edit){background:var(--bg);color:var(--ink)}
+body #area{background:var(--paper)}
+body.dots #area{background-image:radial-gradient(#8888 .8px,transparent .9px);background-size:20px 20px}
+button,input,select,textarea,.layer{border-radius:5px}
+button{padding:7px 8px;font-weight:500}
+button:hover,.layer:hover,#tools button:hover,#props .row button:hover,#richType button:hover{background:var(--hover);color:var(--ink)}
+body .selected,.layer.selected:hover,#props .row button.active,.tabs .selected{background:var(--selected);color:var(--ink)}
+body input,body textarea,body select,.row button,.soft,#richType button,.drop{background:var(--input);color:var(--ink)}
+input,select{height:30px;padding:4px 6px}
+body label,body #status,#richType p,#penHint{color:var(--sub)}
+label input,label select{color:var(--ink);font-size:12px;margin-top:3px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:1.5px solid var(--accent)}
+input[type=range]{accent-color:var(--accent)}
+input[type=color]{height:30px}
+#tools{border:1px solid var(--line);gap:1px;padding:5px;box-shadow:0 4px 16px #0002}
+#tools button{color:var(--ink)}
+#tools button.active,#tools button.active:hover{background:var(--accent);color:white}
+#tools #shapeMenu{width:17px;min-width:17px}
+#tools button[hidden],#props section.shut>:not(h3){display:none}
+#tools #t-hand{margin-left:3px}
+#tools #t-pen,#tools #t-frame{margin-left:4px}
+.brand{font-size:17px}
+.brand:after{background:var(--input);font-weight:600}
+.primary,.primary:hover,.row button.primary,#prefsDone,#export,#spanOpen{background:#6548ed;color:white}
+#findAction{background:var(--input);color:var(--sub);min-width:78px}
+kbd{font:10px inherit;margin-left:6px}
+header{gap:4px;padding:0 12px}
+header button{flex-shrink:0}
+#title{width:140px}
+#layerSearch{width:calc(100% - 20px);margin:8px 10px 0;padding-left:10px}
+.layer.locked button:last-child{visibility:visible}
+.layer input{height:24px}
+#frames #plusF{flex:0 0 28px;height:28px;padding:0}
+#props output{color:var(--sub)!important}
+.dark #props #maskAction1{background:var(--input);color:var(--ink)}
+.dark #richType button[aria-pressed=true]{background:var(--selected);color:var(--ink)}
+.dark .grid button{background:var(--input)}
+#props .row button.active{color:white;background:var(--v)}
+#frames,.tabs{padding:var(--space)}
+#frames .row strong{white-space:nowrap}
+#left{padding:5px 0}
+.layer{height:30px;gap:5px;margin:1px 6px}
+.layer button:not(.caret){visibility:hidden}
+.layer:hover button,.layer.selected button,.layer:focus-within button,.layer button[style*="0.3"]{visibility:visible}
+@media(hover:none){.layer button:not(.caret){visibility:visible}}
+#props section{padding:var(--space);border-color:var(--line)}
+#props h3{margin:0 0 9px;display:block;font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;user-select:none}
+#props h3:before{content:'⌄';display:inline-block;margin-right:6px;color:var(--sub)}
+#props .shut h3{margin:0}
+#props .shut h3:before{content:'›'}
+#props .row{gap:5px;margin:6px 0}
+#props .row:last-child{margin-bottom:0}
+#props .row>*{min-width:0}
+#props .row button{min-height:28px;overflow:hidden;text-overflow:ellipsis;padding:5px 3px}
+#props #f-text{min-height:47px;height:52px}
+#props #fontRow select{flex:2}
+#props #spanOpen{width:100%}
+#props .row button:has(svg){flex:0 0 28px}
+#props section>select{margin:4px 0}
+#props .hint{margin:6px 12px}
+#tones{display:flex;gap:5px;margin:9px 0}
+.recent{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);margin:7px 0;flex-wrap:wrap}
+.recent button{height:20px;width:20px;padding:0;border:1px solid #8886}
+#tones button{flex:1;height:23px;border:1px solid #8886;padding:0}
+.scrub{cursor:ew-resize;touch-action:none;user-select:none}
+.scrub:hover{color:var(--accent)}
+#prefs h3{font-size:16px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.checks label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12px}
+.checks input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+#matches{max-height:50vh;overflow-y:auto;margin:8px 0}
+#matches button{display:block;text-align:left;width:100%}
+#matches button:first-child{background:var(--selected)}
+#query{height:38px}
+#notice{bottom:84px}
+#exitFocus{display:none}
+.focusView main{display:block;height:100dvh}
+.focusView #area{height:100dvh}
+.focusView :is(header,aside,.grip,.tools,#hr,#vr,#notice){display:none}
+.focusView #exitFocus{display:block;position:absolute;right:0;top:0;opacity:0;background:var(--bg)}
+.focusView #exitFocus:hover,.focusView #exitFocus:focus{opacity:1}
+@media(max-width:960px){#findAction{min-width:40px}kbd{display:none}#title{width:88px}}
+@media(max-width:760px){#exitFocus{opacity:.65!important}#tools button{min-width:26px}header{padding:0 5px}#settings{order:-1}.layer button:not(.caret){visibility:visible}}

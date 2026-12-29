@@ -270,7 +270,7 @@ function center(){return {x:limit((stage.width()/2-X)/z,0,d.w),y:limit((stage.he
 function preload(id){if(cache.has(id))return cache.get(id);let im=new Image();cache.set(id,im);im.onload=()=>{if(boards.some(f=>f.items.some(o=>o.src===id)))render()};im.src=pool[id].url;return im}
 let styleClip
 const commonStyle='fill stroke sw radius alpha blend shadow shade softness offsetX offsetY shadeAlpha gradient endColor direction'.split(' ')
-const typeStyle='font fs bold italic align lh spacing decoration casing wrapping'.split(' ')
+const typeStyle='font fs bold italic align lh spacing decoration casing wrapping hollow arc stretch tall vertical wordGap weight'.split(' ')
 const photoStyle='contrast light gray saturation hue blur'.split(' ')
 function styles(copy){
  let a=list(),o=a.at(-1);if(!o)return
@@ -294,7 +294,7 @@ function decorate(n,o){
 function extras(o,single){
  let h=''
  if(single&&o.kind==='text'){
- h+=sec('타이포그래피',field('fontName','설치된 글꼴 이름',o.font,0,0,1,'text'),row(choice('decoration',[['','장식 없음'],['underline','밑줄'],['line-through','취소선']],o.decoration),choice('casing',[['','원문'],['upper','대문자'],['lower','소문자']],o.casing)),choice('wrapping',[['word','단어 단위 줄바꿈'],['char','글자 단위 줄바꿈'],['none','한 줄씩 · 넘침 자르기']],o.wrapping),row(btn('headline','제목'),btn('bodyType','본문'),btn('captionType','캡션')))
+ h+=typePanel(o)+sec('타이포그래피',field('fontName','설치된 글꼴 이름',o.font,0,0,1,'text'),row(choice('decoration',[['','장식 없음'],['underline','밑줄'],['line-through','취소선']],o.decoration),choice('casing',[['','원문'],['upper','대문자'],['lower','소문자']],o.casing)),choice('wrapping',[['word','단어 단위 줄바꿈'],['char','글자 단위 줄바꿈'],['none','한 줄씩 · 넘침 자르기']],o.wrapping),row(btn('headline','제목'),btn('bodyType','본문'),btn('captionType','캡션')))
  }
  if(single&&o.kind==='image')h+=sec('색상과 초점',field('saturation','채도',o.saturation??0,-1,1,.01,'range'),field('hue','색조 °',o.hue??0,-180,180,1,'range'),field('blur','흐림',o.blur??0,0,40,1,'range'),row(btn('resetColor','전체 보정 초기화')))
  if(!['image','line'].includes(o.kind))h+=sec('채우기 방식',row(btn('gradient',o.gradient?'✓ 그라데이션':'그라데이션 켜기')),o.gradient?row(field('endColor','끝 색상',o.endColor||'#5940ff',0,0,1,'color'),field('direction','각도 °',o.direction??90,-360,360)):'')
@@ -332,7 +332,7 @@ function cropEditor(o){
 function make(o){
 let a={x:o.x,y:o.y,width:o.w,height:o.h,rotation:o.angle,opacity:o.alpha,visible:!o.hide,listening:!o.lock,fill:o.fill,stroke:o.stroke,strokeWidth:o.sw,draggable:!o.lock,id:o.id}
 let n
-if(o.kind==='text')n=new K.Text({...a,text:o.casing==='upper'?o.text.toUpperCase():o.casing==='lower'?o.text.toLowerCase():o.text,textDecoration:o.decoration||'',fontSize:o.fs,fontFamily:o.font,fontStyle:(o.bold?'bold ':'')+(o.italic?'italic':'normal'),align:o.align,lineHeight:o.lh,letterSpacing:o.spacing,wrap:o.wrapping||'word',height:'auto'})
+if(o.kind==='text')n=customType(o)?typeNode(o,a):new K.Text({...a,text:o.casing==='upper'?o.text.toUpperCase():o.casing==='lower'?o.text.toLowerCase():o.text,textDecoration:o.decoration||'',fontSize:o.fs,fontFamily:o.font,fontStyle:(o.bold?'bold ':'')+(o.italic?'italic':'normal'),align:o.align,lineHeight:o.lh,letterSpacing:o.spacing,wrap:o.wrapping||'word',height:'auto'})
 if(o.kind==='pen')n=new K.Shape({...a,fillEnabled:o.closed,hitStrokeWidth:Math.max(o.sw,10),sceneFunc(c,s){c.beginPath();tracePath(c,o.points,o.closed,s.width(),s.height());c.fillStrokeShape(s)}})
 if(o.kind==='rect')n=new K.Rect({...a,cornerRadius:o.radius})
 if(o.kind==='ellipse'||o.kind==='star'||o.kind==='line'){
@@ -407,7 +407,7 @@ on('undo',()=>undo(-1));on('redo',()=>undo(1))
 $('title').onchange=e=>{d.title=e.target.value.trim()||'제목 없는 도안';commit()}
 function item(k,x,y,w,h){return {path:[],id:uid(),name:names[k].split(' ')[0],kind:k,x,y,w,h,fill:k==='text'?'#17161d':'#bab1ff',angle:0,alpha:1,stroke:'#17161d',sw:k==='line'?5:0,radius:0,fs:Math.round(d.w*.06),text:'텍스트',font:'Malgun Gothic',bold:true,italic:false,align:'left',lh:1.2,spacing:0,crop:1,cx:.5,cy:.5,gray:false,contrast:0,light:0}}
 function add(arr){d.items.push(...arr);sel=arr.map(o=>o.id);setTool('move');commit()}
-function edit(o){let el=document.createElement('textarea');el.id='edit';el.value=o.text;let p=nodes[o.id].getAbsolutePosition();el.style.cssText='left:'+limit(p.x,0,Math.max(0,stage.width()-260))+'px;top:'+limit(p.y,0,Math.max(0,stage.height()-120))+'px;width:'+Math.min(stage.width(),Math.max(250,o.w*z))+'px;height:115px;font-size:18px';$('area').append(el);el.focus();el.select();el.onblur=()=>{if(el.value.trim())o.text=el.value;el.remove();commit()};el.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){el.value=o.text;el.blur()}if(e.key==='Enter'&&e.ctrlKey)el.blur()}}
+function edit(o){let el=document.createElement('textarea');el.id='edit';el.value=o.text;let saveCopy=trackCopy(el,o);let p=nodes[o.id].getAbsolutePosition();el.style.cssText='left:'+limit(p.x,0,Math.max(0,stage.width()-260))+'px;top:'+limit(p.y,0,Math.max(0,stage.height()-120))+'px;width:'+Math.min(stage.width(),Math.max(250,o.w*z))+'px;height:115px;font-size:18px';$('area').append(el);el.focus();el.select();el.onblur=()=>{if(el.value.trim())saveCopy();el.remove();commit()};el.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){el.value=o.text;el.blur()}if(e.key==='Enter'&&e.ctrlKey)el.blur()}}
 stage.on('mousedown touchstart',e=>{
 if(e.evt.button===2)return
 if(space||tool==='hand'||e.evt.button===1){gesture={pan:stage.getPointerPosition(),X,Y};return}
@@ -428,7 +428,7 @@ if(e.evt.shiftKey&&['rect','ellipse','star'].includes(k))o.h=o.w
 add([o]);if(k==='text')edit(o)
 })
 window.addEventListener('mouseup',()=>{gesture=null;mark.hide()})
-function patch(key,value){for(let o of list()){if(o.kind==='image'&&o.ratio&&(key==='w'||key==='h')){if(key==='w')o.h*=value/o.w;else o.w*=value/o.h}o[key]=value}commit()}
+function patch(key,value){for(let o of list()){if(o.kind==='image'&&o.ratio&&(key==='w'||key==='h')){if(key==='w')o.h*=value/o.w;else o.w*=value/o.h}if(key==='bold')o.weight='';o[key]=value}commit()}
 function move(ids,delta){let a=d.items;if(delta>0)a.reverse();for(let i=1;i<a.length;i++)if(ids.includes(a[i].id)&&!ids.includes(a[i-1].id))[a[i-1],a[i]]=[a[i],a[i-1]];if(delta>0)a.reverse();commit()}
 function remove(){d.items=d.items.filter(o=>!sel.includes(o.id));sel=[];commit()}
 function groupItems(split){let a=list();if(!a.length)return;let g=uid();if(split){let root=a[0].path.find(v=>a.every(o=>o.path.includes(v)));for(let t of d.items)if(t.path.includes(root))t.path=t.path.filter(v=>v!==root)}else if(a.length>1){for(let t of a)t.path.unshift(g);d.groups[g]='그룹 '+(Object.keys(d.groups).length+1);d.items=d.items.filter(t=>!a.includes(t)).concat(a)}commit()}
@@ -453,7 +453,7 @@ if(a.length===1&&o.kind==='image'&&!o.mask)h+= '<p class="hint">사진과 겹친
 h+=sec('정렬',row(...['⇤','↔','⇥','⤒','↕','⤓'].map((v,i)=>btn('al'+i,v,['왼쪽','가운데','오른쪽','위','중앙','아래'][i]))),a.length>2?row(btn('dx','가로 분배'),btn('dy','세로 분배')):'')
 if(a.length>1||o.path.length)h+=row(btn('group','그룹'),btn('ungroup','그룹 해제'))
 if(a.length===1)h+=sec('위치와 크기',row(field('x','X',o.x),field('y','Y',o.y)),row(field('w','너비',o.w,1),o.kind==='text'?field('fs','글자 크기',o.fs,1,3000):field('h','높이',o.h,1)),o.kind==='image'?row(btn('ratio',o.ratio?'✓ 비율 유지':'비율 자유')):'',row(field('angle','회전 °',o.angle,-360,360),field('alpha','불투명도 %',o.alpha*100,0,100)))
-if(a.length===1&&o.kind==='text')h+=sec('텍스트','<textarea id="f-text">'+esc(o.text)+'</textarea>',choice('font',[...new Set([o.font,'Malgun Gothic','Batang','Gulim','Arial','Arial Black','Georgia','Impact','Times New Roman','Consolas','Courier New','Segoe UI'])].map(f=>[f,f]),o.font),row(btn('bold',o.bold?'✓ 굵게':'굵게'),btn('italic',o.italic?'✓ 기울임':'기울임')),choice('align',[['left','왼쪽'],['center','가운데'],['right','오른쪽']],o.align),row(field('spacing','자간',o.spacing,-50,500,.5),field('lh','행간',o.lh,.3,8,.05)))
+if(a.length===1&&o.kind==='text')h+=sec('텍스트','<textarea id="f-text">'+esc(o.text)+'</textarea>',choice('font',[...new Set([o.font,'Malgun Gothic','Batang','Gulim','Arial','Arial Black','Georgia','Impact','Times New Roman','Consolas','Courier New','Segoe UI'])].map(f=>[f,f]),o.font),row(btn('bold',(o.weight?Number(o.weight)>=600:o.bold)?'✓ 굵게':'굵게'),btn('italic',o.italic?'✓ 기울임':'기울임')),choice('align',[['left','왼쪽'],['center','가운데'],['right','오른쪽']],o.align),row(field('spacing','자간',o.spacing,-50,500,.5),field('lh','행간',o.lh,.3,8,.05)))
 if(a.length===1&&o.kind==='image')h+=sec('이미지 자르기',row(btn('effectOpen','Effect Studio에서 편집 ↗','원본 사진을 새 탭에서 편집합니다')),row(btn('cropOpen','직접 자르기'),btn('swapImage','사진 교체')),field('crop','확대 배율',o.crop,1,10,.01,'range'),field('cx','가로 위치',o.cx,0,1,.01,'range'),field('cy','세로 위치',o.cy,0,1,.01,'range'),row(btn('resetCrop','원본 비율'),btn('fillFrame','화면 채우기')))+sec('이미지 보정',field('contrast','대비',o.contrast,-99,99,1,'range'),field('light','밝기',o.light,-1,1,.01,'range'),row(btn('gray',o.gray?'✓ 흑백':'흑백'),btn('resetFx','전체 보정 초기화')))
 h+=extras(o,a.length===1);h+=sec('스타일',!['image','line'].includes(o.kind)?row(field('fill','채우기',o.fill,0,0,1,'color'),field('hex','HEX',o.fill,0,0,1,'text')):'',row(field('stroke','선 색상',o.stroke,0,0,1,'color'),field('sw','선 두께',o.sw,0,500)),['image','rect'].includes(o.kind)?field('radius','모서리',o.radius,0,5000):'')
 p.innerHTML=h
@@ -461,15 +461,17 @@ masks.forEach(([,fn],i)=>on('maskAction'+i,fn))
 if($('editPoints')){on('editPoints',()=>beginPathEdit(o));on('closePath',()=>{if(!o.closed&&o.points.length<3)return say('점이 3개 이상 필요해요');o.closed=!o.closed;if(!o.closed&&!o.sw)o.sw=3;commit()})}
 on('copyStyle',()=>styles(true));on('pasteStyle',()=>styles(false))
 if($('cropOpen')){on('effectOpen',()=>editEffect(o));on('resetColor',()=>$('resetFx').click());on('cropOpen',()=>cropEditor(o));on('swapImage',()=>swapImage(o))}
+if($('spanOpen'))bindType(o)
 if($('f-fontName')){$('f-fontName').style.fontFamily=o.font;$('f-fontName').title='이 기기에 설치된 글꼴의 정확한 이름을 입력하세요'}
-if($('headline'))for(let [id,ratio,bold,lh,spacing] of [['headline',.08,true,1.1,-1],['bodyType',.032,false,1.6,0],['captionType',.022,false,1.4,1]])on(id,()=>{Object.assign(o,{fs:Math.max(1,Math.round(d.w*ratio)),bold,lh,spacing});commit()})
+if($('headline'))for(let [id,ratio,bold,lh,spacing] of [['headline',.08,true,1.1,-1],['bodyType',.032,false,1.6,0],['captionType',.022,false,1.4,1]])on(id,()=>{Object.assign(o,{weight:'',fs:Math.max(1,Math.round(d.w*ratio)),bold,lh,spacing});commit()})
 if($('group')){on('group',()=>groupItems(false));on('ungroup',()=>groupItems(true))}on('up',()=>move(sel,1));on('down',()=>move(sel,-1));on('delete',remove);on('dup',()=>copy(a))
 for(let i=0;i<6;i++)on('al'+i,()=>align(i))
 if(a.length>2){on('dx',()=>distribute('x'));on('dy',()=>distribute('y'))}
-for(let k of ['ratio','bold','italic','gray','shadow','gradient'])if($(k))on(k,()=>patch(k,!o[k]))
+for(let k of ['ratio','bold','italic','gray','shadow','gradient'])if($(k))on(k,()=>patch(k,k==='bold'&&o.weight?Number(o.weight)<600:!o[k]))
 if($('resetCrop')){on('resetCrop',()=>{let im=preload(o.src);Object.assign(o,{h:o.w*im.naturalHeight/im.naturalWidth,cx:.5,cy:.5,crop:1,ratio:true});commit()});on('fillFrame',()=>{Object.assign(o,{w:d.w,h:d.h,x:0,y:0,angle:0,ratio:false,crop:1,cx:.5,cy:.5});commit()});on('resetFx',()=>{Object.assign(o,{gray:false,light:0,contrast:0,saturation:0,hue:0,blur:0});commit()})}
 }
 p.querySelectorAll('[id^="f-"]').forEach(el=>{let key=el.id.slice(2)
+if(key==='text'&&o){let update=trackCopy(el,o);el.onchange=()=>{update();commit()};return}
 if(el.type==='range'){let out=document.createElement('output');out.style.cssText='float:right;color:#5940dd;font-variant-numeric:tabular-nums';out.textContent=el.value;el.before(out);el.addEventListener('input',()=>out.textContent=el.value)}
 if(el.type==='range'||el.type==='color')el.oninput=()=>{let v=el.type==='range'?+el.value:el.value;if(o)for(let t of a)t[key]=v;else d[key]=v;render()}
 el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Malgun Gothic'}if(key==='hex'){if(!/^#[0-9a-f]{6}$/i.test(v))return panels();key=o?'fill':'bg'}
@@ -545,7 +547,7 @@ async function png(){
 let r=+$('factor').value;if(Math.max(d.w,d.h)*r>32000||d.w*d.h*r*r>65000000)return say('출력 크기가 커요. 배율을 낮춰 주세요.')
 try{await Promise.all(d.items.filter(o=>o.src).map(o=>preload(o.src).decode()));render();let canvas;try{layer.position({x:0,y:0});layer.scale({x:1,y:1});canvas=frame.toCanvas({x:0,y:0,width:d.w,height:d.h,pixelRatio:r})}finally{view()}canvas.toBlob(b=>b?download(b,'png'):say('이미지 저장 실패'))}catch{say('이미지 로딩 또는 출력 실패')}}
 on('png',png);on('export',png)
-function typing(){return !!$('cropDialog')||$('shelf').open||$('modal').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)}
+function typing(){return !!$('richType')||!!$('cropDialog')||$('shelf').open||$('modal').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)}
 window.onkeydown=e=>{if(typing()||e.isComposing)return;let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey
 if(draft&&k!==' '){
  if(k==='escape')setTool('move')
@@ -586,7 +588,7 @@ else if('vhrolsti'.includes(k))$('t-'+['move','hand','rect','ellipse','line','st
 else return;e.preventDefault()}
 window.onkeyup=e=>{if(e.key===' '&&space){space=false;setTool(tool)}}
 window.onblur=()=>{space=false;setTool(tool)}
-on('help',()=>ask('Forma 2.6 사용법','P 펜 · 클릭 직선 · 드래그 곡선 · 첫 점 클릭 닫기\nEnter 열린 선 · Shift+Enter 닫힌 면 · Esc 취소\n사진과 닫힌 도형 선택 · Ctrl+Alt+M 마스크 적용 / 해제\n사진 더블클릭 · 직접 자르기 (원본 기준)\nCtrl+Alt+C / V 스타일 복사와 붙여넣기\nF 프레임 · Shift+1 전체 · Shift+2 선택 맞춤\\nCtrl+R 눈금자 · 눈금자에서 끌어 안내선 추가 · 더블클릭 삭제\\nV 선택 · H 화면 이동 · I 이미지 가져오기\nR 사각형 · O 원 · L 선 · S 별 · T 텍스트\n\n클릭 또는 드래그로 생성 · 글자는 더블클릭해 편집\nShift를 누르고 클릭해 다중 선택 · 방향키로 1px, Shift와 함께 10px 이동\nAlt + 드래그　복제 이동 · Ctrl+클릭 그룹 내부 선택\n레이어 행을 끌어 순서 변경 · [ ] 앞뒤 이동\nCtrl+G 그룹 · Ctrl+Shift+G 그룹 해제\nCtrl+D 복제 · Ctrl+C / V 복사와 붙여넣기\nCtrl+Z 실행 취소 · Ctrl+Y 다시 실행\n\n휠로 스크롤 · Shift+휠로 가로 이동 · 0 화면 맞춤\n이미지 자르기는 확대 후 가로·세로 위치 조절\n\n브라우저에 프로젝트별로 자동 저장합니다. 이미지는 브라우저 안에서만 처리됩니다. 도안별 보관은 Ctrl+S로 JSON을 저장하세요. PNG에는 프레임 내부만 담깁니다.'))
+on('help',()=>ask('Forma 2.7 사용법','텍스트 선택 → 글자 형태 → 부분 서식 편집 · 드래그로 범위 선택\n곡선 각도 ±180° · 세로쓰기 줄바꿈은 오른쪽부터 왼쪽\nP 펜 · 클릭 직선 · 드래그 곡선 · 첫 점 클릭 닫기\nEnter 열린 선 · Shift+Enter 닫힌 면 · Esc 취소\n사진과 닫힌 도형 선택 · Ctrl+Alt+M 마스크 적용 / 해제\n사진 더블클릭 · 직접 자르기 (원본 기준)\nCtrl+Alt+C / V 스타일 복사와 붙여넣기\nF 프레임 · Shift+1 전체 · Shift+2 선택 맞춤\\nCtrl+R 눈금자 · 눈금자에서 끌어 안내선 추가 · 더블클릭 삭제\\nV 선택 · H 화면 이동 · I 이미지 가져오기\nR 사각형 · O 원 · L 선 · S 별 · T 텍스트\n\n클릭 또는 드래그로 생성 · 글자는 더블클릭해 편집\nShift를 누르고 클릭해 다중 선택 · 방향키로 1px, Shift와 함께 10px 이동\nAlt + 드래그　복제 이동 · Ctrl+클릭 그룹 내부 선택\n레이어 행을 끌어 순서 변경 · [ ] 앞뒤 이동\nCtrl+G 그룹 · Ctrl+Shift+G 그룹 해제\nCtrl+D 복제 · Ctrl+C / V 복사와 붙여넣기\nCtrl+Z 실행 취소 · Ctrl+Y 다시 실행\n\n휠로 스크롤 · Shift+휠로 가로 이동 · 0 화면 맞춤\n이미지 자르기는 확대 후 가로·세로 위치 조절\n\n브라우저에 프로젝트별로 자동 저장합니다. 이미지는 브라우저 안에서만 처리됩니다. 도안별 보관은 Ctrl+S로 JSON을 저장하세요. PNG에는 프레임 내부만 담깁니다.'))
 const measure=document.createElement('div');measure.style.cssText='position:absolute;bottom:80px;left:25px;background:#6047ed;color:white;padding:5px;border-radius:5px;pointer-events:none';measure.hidden=true;$('area').append(measure)
 function hitFrame(p){return [d,...boards.filter(f=>f!==d)].find(f=>p.x>=f.left-d.left&&p.x<=f.left-d.left+f.w&&p.y>=f.top-d.top&&p.y<=f.top-d.top+f.h)}
 

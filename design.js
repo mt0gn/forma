@@ -56,7 +56,7 @@ function listColors(scope){
   if(o.shadow)put(o,'shade','#171223')
  }
  if(scope==='selection')list().forEach(visit)
- else for(let f of scope==='frame'?[d]:boards){if(!f.transparent)put(f,'bg');f.items.forEach(visit)}
+ else for(let f of scope==='frame'?[d]:allFrames()){if(!f.transparent)put(f,'bg');f.items.forEach(visit)}
  return map
 }
 function colorBook(){

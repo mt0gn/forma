@@ -1,0 +1,30 @@
+#pages{padding:6px var(--space);border-bottom:1px solid var(--line)}
+.navHead,.pageRow,#navFilters:not([hidden]),#crumbs:not([hidden]){display:flex;align-items:center;gap:3px}
+#pages button,#navFilters button,#crumbs button,.jumpResult{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pages button:first-child,#typeFilter{flex:1;min-width:0}
+#togglePages,.pageRow.selected button:first-child{font-weight:650}
+.pageRow.selected,#navFilters .selected{background:var(--selected);border-radius:5px}
+#pages .pageRow button:last-child{opacity:0;color:var(--sub)}
+#pages .pageRow:is(:hover,:focus-within,.selected) button:last-child{opacity:1}
+#pageRows{max-height:118px;overflow:auto}
+#frames{max-height:150px;overflow:auto}
+#navFilters,#crumbs{margin:3px 9px}
+#navFilters :is(button,select),#crumbs button{font-size:11px;padding:6px 4px}
+#crumbs{overflow:auto;scrollbar-width:thin}
+#crumbs button{flex:none;max-width:48%;color:var(--sub)}
+#crumbs button+button:before{content:'›';margin-right:7px}
+#crumbs button:last-child{color:var(--ink)}
+.jumpResult{width:100%;display:block}
+.jumpResult small{display:block;color:var(--sub);margin-bottom:3px}
+.dropIn{outline:1px solid var(--accent);outline-offset:-1px;background:var(--selected)}
+.layer.dropAbove{box-shadow:inset 0 2px var(--accent)}
+.layer.dropBelow{box-shadow:inset 0 -2px var(--accent)}
+#treeEnd{position:sticky;bottom:0;padding:12px;text-align:center;border:1px dashed var(--accent);background:var(--bg)}
+#treeEnd.dropIn,#matches button.chosen{background:var(--selected)}
+#matches button:first-child:not(.chosen){background:transparent}
+.recentCmd:after{content:'최근';float:right;font-size:11px;color:var(--sub)}
+#batchNames{width:min(360px,95vw)}
+#renamePattern{margin-top:8px;width:100%}
+#renamePreview{white-space:pre-line;overflow-wrap:anywhere;background:var(--input);padding:10px;max-height:30vh;overflow:auto;line-height:1.8;margin-bottom:14px}
+#applyNames{background:var(--accent);color:white}
+#menu{max-height:85vh;overflow:auto}

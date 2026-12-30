@@ -271,16 +271,7 @@ function commands(){
  if(sel.length)entries.unshift(...actions(),['이름 변경 Ctrl+R',renameSelection],['속성 복사 Ctrl+Alt+C',()=>styles(true)],['속성 붙여넣기 Ctrl+Alt+V',()=>styles(false)])
  if($('cropOpen'))entries.unshift(['자르기 · 크롭 · Crop',()=>$('cropOpen').click()])
  if(maskPair(list()))entries.unshift(['클리핑 마스크 · Mask',applyMask])
- let dlg=$('commands'),input=$('query'),result=$('matches')
- function search(){
-  result.replaceChildren()
-  for(let [label,run] of entries.filter(([name])=>name.toLowerCase().includes(input.value.trim().toLowerCase()))){
-   let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();run()};result.append(b)
-  }
-  if(!result.children.length)result.textContent='일치하는 명령이 없어요'
- }
- input.value='';input.oninput=search;input.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')result.firstElementChild?.click();if(e.key==='ArrowDown')result.firstElementChild?.focus()}
- search();dlg.showModal();input.focus()
+ actionSearch(entries)
 }
 function workspace(){
  cornerRotation();layerSearch()
@@ -295,7 +286,8 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',()=>{$('output').showModal()})
  on('export',()=>{$('output').close();png()})
- on('help',()=>ask('Forma 2.8 · 단축키',[
+ on('help',()=>ask('Forma 2.8.1 · 단축키',[
+ 'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',
  '다중 선택 → 정렬 → 간격 핸들 · 분홍색 핸들을 끌어 간격 조절 · Esc 종료',
@@ -316,14 +308,22 @@ function workspace(){
  '브라우저가 일부 키를 먼저 처리할 때는 상단 검색과 패널을 사용하세요.'
  ].join('\n')))
  on('exitFocus',focusView)
- $('left').addEventListener('mouseover',e=>{
-  let row=e.target.closest('[data-oid]');if(!row||!nodes[row.dataset.oid])return
-  let n=nodes[row.dataset.oid];if(!n.visible())return
-  hoverBox.setAttrs({...n.getClientRect({relativeTo:layer}),stroke:prefs.accent,strokeWidth:1/z,visible:true})
- })
- $('left').onmouseleave=()=>hoverBox.hide()
  const hoverBox=new K.Rect({listening:false,visible:false});ui.add(hoverBox)
- $('left').addEventListener('pointerdown',()=>hoverBox.hide())
+ for(let panel of [$('left'),$('menu')]){
+  panel.addEventListener('mouseover',e=>{
+   hoverBox.hide()
+   let row=e.target.closest('[data-oid]')
+   if(!row||e.buttons)return
+   let rects=d.items.filter(t=>row.dataset.gid?t.path.includes(row.dataset.gid):t.id===row.dataset.oid)
+    .map(t=>nodes[t.id]).filter(n=>n?.visible()).map(n=>n.getClientRect({relativeTo:layer}))
+   if(!rects.length)return
+   let x=Math.min(...rects.map(r=>r.x)),y=Math.min(...rects.map(r=>r.y))
+   hoverBox.setAttrs({x,y,width:Math.max(...rects.map(r=>r.x+r.width))-x,height:Math.max(...rects.map(r=>r.y+r.height))-y,stroke:prefs.accent,strokeWidth:1/z,visible:true})
+  })
+  panel.onmouseleave=()=>hoverBox.hide()
+ }
+ document.addEventListener('pointerdown',()=>hoverBox.hide())
+ new MutationObserver(()=>hoverBox.hide()).observe($('left'),{childList:true})
  stage.on('mousemove',e=>{
   if(e.evt.buttons||gesture||draft)return
   hoverId=e.target.id()

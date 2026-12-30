@@ -48,11 +48,11 @@ function typeLayout(o){
  }
  push()
  const glyphs=[]
- let y=0,peak=0
+ let y=0,peak=0,natural=1
  for(const [column,row] of lines.entries()){
   let max=o.fs
   for(const g of row)max=Math.max(max,g.size)
-  let h=max*sy*o.lh,len=Math.max(1,row.reduce((n,g)=>n+g.advance,0)-(row.length?o.spacing:0))
+  let h=max*sy*o.lh,len=Math.max(1,row.reduce((n,g)=>n+g.advance,0)-(row.length?o.spacing:0));natural=vertical?Math.max(natural,max*sx*lines.length):Math.max(natural,len,row.reduce((v,g)=>v+g.advance,0))
   let offset=o.align==='right'?o.w-len:o.align==='center'?(o.w-len)/2:0
   let curve=angle&&row.length>1?angle:0,r=curve?len/curve:0
   let sag=r*(1-Math.cos(curve/2))
@@ -72,14 +72,15 @@ function typeLayout(o){
   }
   y+=h+Math.abs(sag)
  }
- return {glyphs,sx,sy,height:Math.max(1,vertical?peak:y)}
+ return {natural,glyphs,sx,sy,height:Math.max(1,vertical?peak:y)}
 }
 function typeNode(o,a){
  const {glyphs,sx,sy,height}=typeLayout(o)
- return new K.Shape({...a,height,lineJoin:'round',hitFunc(c,n){
+ return new K.Shape({...a,height:o.boxMode==='fixed'?a.height:height,lineJoin:'round',hitFunc(c,n){
   c.beginPath();c.rect(0,0,n.width(),n.height());c.fillStrokeShape(n)
  },sceneFunc(context,node){
   let c=context._context
+  if(o.boxMode==='fixed'){c.beginPath();c.rect(0,0,node.width(),node.height());c.clip();c.translate(0,Math.max(0,node.height()-height)*(o.verticalAlign==='middle'?.5:o.verticalAlign==='bottom'?1:0))}
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   for(let g of glyphs){
    c.save();c.translate(g.x,g.y);c.rotate(g.t);c.scale(sx,sy);c.font=g.font

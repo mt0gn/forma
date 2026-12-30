@@ -111,8 +111,8 @@ function inspector(root,a,scroll){
    let size=$('f-fs').parentElement
    $('f-font').insertAdjacentHTML('beforebegin','<div id="fontRow" class="row"></div>')
    $('fontRow').append($('f-font'),size)
-   priority=['텍스트','위치와 크기','글자 형태','타이포그래피','스타일']
-   opened=['텍스트','위치와 크기']
+   priority=['텍스트','정렬','위치와 크기','글자 형태','타이포그래피','스타일']
+   opened=['텍스트','정렬','위치와 크기']
   }else if(kind==='image'){
    priority=['클리핑 마스크','이미지 자르기','위치와 크기','이미지 보정','색상과 초점']
    opened=['클리핑 마스크','이미지 자르기','위치와 크기']
@@ -286,12 +286,13 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',()=>{$('output').showModal()})
  on('export',()=>{$('output').close();png()})
- on('help',()=>ask('Forma 2.9 · 단축키',[
+ on('help',()=>ask('Forma 2.9.2 · 단축키',[
  'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',
  '다중 선택 → 정렬 → 간격 핸들 · 분홍색 핸들을 끌어 간격 조절 · Esc 종료',
  'V 선택 · K 비례 크기 · H 이동 · F 프레임',
+ '프레임 이름 선택 · Ctrl+D 복제 · Delete 삭제', 'T 클릭 자동 너비 · 드래그 고정 크기 · K 비례 확대',
  'R 사각형 · O 원 · L 선 · Shift+L 화살표 · T 텍스트',
  'P 펜 · 드래그 곡선 · Enter 열린 선 · Shift+Enter 닫기',
  'I 스포이드 · Ctrl+Shift+K 사진 가져오기',

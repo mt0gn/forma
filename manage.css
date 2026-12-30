@@ -1,0 +1,14 @@
+.frameLine,.workLine{display:flex;align-items:center;gap:2px;border-radius:5px}
+.frameLine .frameRow,.workLine button:first-child{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left}
+.frameLine.picked{box-shadow:inset 0 0 0 1px var(--accent);background:var(--selected)}
+.frameLine button:last-child,.workLine button:last-child{flex:0 0 30px;padding:6px 2px;color:var(--sub)}
+#projects{display:block;overflow:auto;max-height:62vh}
+#projects>button{display:block;margin-bottom:10px}
+#projects .workLine small{display:block;color:var(--sub);margin-top:5px}
+#projects .workLine{border-top:1px solid var(--line)}
+.workActions:not([hidden]){display:flex;justify-content:end;background:var(--input)}
+#props #typeControls .row>*{flex:1;min-width:0}
+#props #typeControls button{background:var(--input)}
+#props #typeControls label{display:flex;align-items:center;gap:5px}
+#props #typeControls input{min-width:0}
+#props #typeControls{margin-bottom:6px}

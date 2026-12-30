@@ -230,7 +230,7 @@ function designPanel(root,a,find){
  if(a.length>1){
   let align=find('정렬')
   align.insertAdjacentHTML('afterbegin','<label>정렬 기준<select id="alignBase"><option value="selection">선택 영역</option><option value="frame">프레임</option></select></label>')
-  $('alignBase').value=alignmentBase;$('alignBase').onchange=e=>alignmentBase=e.target.value
+  for(let t of units())$('alignBase').add(new Option('고정 · '+t.items[0].name+(t.items.length>1?' 외 '+(t.items.length-1):''),'key:'+t.items[0].id));if(!Array.from($('alignBase').options).some(o=>o.value===alignmentBase))alignmentBase='selection';  $('alignBase').value=alignmentBase;$('alignBase').onchange=e=>alignmentBase=e.target.value
   align.insertAdjacentHTML('beforeend',row(btn('tidy','간격 정리'),btn('gapHandles',spacingKey===selectionKey()?'조절 완료':'간격 핸들')))
   on('tidy',()=>{const axis=mainAxis();alignmentBase='selection';arrange(axis)})
   if(units().length<2){
@@ -312,7 +312,8 @@ function offsetUnit(t,k,n){
 function alignUnits(k){
  let a=units(),x=k<3?'x':'y',w=k<3?'width':'height',board=a.length===1||alignmentBase==='frame'
  let lo=board?0:Math.min(...a.map(t=>t[x])),hi=board?(k<3?d.w:d.h):Math.max(...a.map(t=>t[x]+t[w]))
- for(let t of a)offsetUnit(t,x,lo+(hi-lo-t[w])*(k%3)/2-t[x])
+ let fixed=!board&&a.find(t=>'key:'+t.items[0].id===alignmentBase);if(fixed){lo=fixed[x];hi=lo+fixed[w]}
+  for(let t of a)if(t!==fixed)offsetUnit(t,x,lo+(hi-lo-t[w])*(k%3)/2-t[x])
  commit()
 }
 function gapInfo(axis){

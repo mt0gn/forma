@@ -46,9 +46,7 @@ labels=[]
 for(let f of boards){
 let x=f.left-d.left,y=f.top-d.top
 if(f!==d){
-let g=new K.Group({x,y,clipWidth:f.w,clipHeight:f.h,listening:false});layer.add(g);g.moveToBottom()
-g.add(new K.Rect({width:f.w,height:f.h,fill:f.transparent?undefined:f.bg}))
-for(let o of f.items)if(!o.hide)g.add(make(o).listening(false))
+passiveFrame(f,x,y)
 }
 let label=new K.Text({x,y:y-20/z,text:f.name,fontFamily:'Arial',fontSize:13,fontStyle:'bold',fill:f===d?prefs.accent:(darkUI()?'#bbb':'#666'),visible:prefs.names&&!quiet,draggable:true})
 label.on('mousedown touchstart',e=>e.cancelBubble=true)
@@ -259,7 +257,7 @@ function setTool(k){if(k!=='move'&&chosenFrame){chosenFrame=null;frameOutline(fa
  if(k!=='pen'){draft=null;penPhoto.destroyChildren();penOverlay.destroyChildren();if(gesture?.pen)gesture=null}
  else if(!draft){draft={owner:d,pts:[]};paintPen()}
  penBar.hidden=k!=='pen';tool=k;updateTool(k);for(let n in names)$('t-'+n).classList.toggle('active',k===n);stage.container().style.cursor=space||k==='hand'?'grab':k==='move'?'default':'crosshair';tr.visible((k==='move'||scaled)&&!space);layer.listening((k==='move'||scaled)&&!space&&!quiet);designHandles()}
-function view(){designHandles();if(draft)paintPen();for(let g of [layer,ui]){g.position({x:X,y:Y});g.scale({x:z,y:z})}$('zoom').textContent=Math.round(z*100)+'%';rulerDraw();stage.batchDraw()}
+function view(){updatePhotos();designHandles();if(draft)paintPen();for(let g of [layer,ui]){g.position({x:X,y:Y});g.scale({x:z,y:z})}$('zoom').textContent=Math.round(z*100)+'%';rulerDraw();stage.batchDraw()}
 function fit(){fitBounds(0,0,d.w,d.h)}
 function zoom(f,p={x:stage.width()/2,y:stage.height()/2}){let a=limit(z*f,.005,10);X=p.x-(p.x-X)*a/z;Y=p.y-(p.y-Y)*a/z;z=a;view()}
 function resize(){let w=stage.width(),h=stage.height();stage.size({width:$('area').clientWidth,height:$('area').clientHeight});if(w&&h){X+=(stage.width()-w)/2;Y+=(stage.height()-h)/2;view()}else fit()}
@@ -329,7 +327,7 @@ function cropEditor(o){
  on('cropCancel',()=>dlg.close());on('cropDone',()=>{Object.assign(o,{crop:+zoom.value,cx,cy});dlg.close();commit()})
  dlg.onclose=()=>dlg.remove();dlg.showModal();paint()
 }
-function make(o){
+function make(o,preview=false){
 let a={x:o.x,y:o.y,width:o.w,height:o.h,rotation:o.angle,opacity:o.alpha,visible:!o.hide,listening:!o.lock,fill:o.fill,stroke:o.stroke,strokeWidth:o.sw,draggable:!o.lock,id:o.id}
 let n
 if(o.kind!=='text'&&o.strokeMode==='dash')a.dash=[o.dashSize||12,o.dashGap||8]
@@ -350,7 +348,7 @@ if(o.mask){
   n[method](function(c,s){c.save();c.beginPath();tracePath(c,o.mask.points,true,s.width(),s.height());c.clip();draw.call(s,c,s);c.restore()})
  }
 }
-if(im.naturalWidth&&(o.gray||o.contrast||o.light||o.hue||o.saturation||o.blur)){n.cache({pixelRatio:Math.min(2,W/o.w,H/o.h,2400/Math.max(o.w,o.h))});n.filters([...(o.gray?[K.Filters.Grayscale]:[]),K.Filters.Contrast,K.Filters.Brighten,...(o.saturation||o.hue?[K.Filters.HSL]:[]),...(o.blur?[K.Filters.Blur]:[])]);n.contrast(o.contrast);n.brightness(o.light);n.hue(o.hue||0);n.saturation(o.saturation||0);n.blurRadius(Math.round((o.blur||0)*Math.min(2,W/o.w,H/o.h,2400/Math.max(o.w,o.h))))}
+if(im.naturalWidth&&(o.gray||o.contrast||o.light||o.hue||o.saturation||o.blur)){n.photo={max:Math.min(2,W/o.w,H/o.h,2400/Math.max(o.w,o.h)),blur:o.blur||0};n.filters([...(o.gray?[K.Filters.Grayscale]:[]),K.Filters.Contrast,K.Filters.Brighten,...(o.saturation||o.hue?[K.Filters.HSL]:[]),...(o.blur?[K.Filters.Blur]:[])]);n.contrast(o.contrast);n.brightness(o.light);n.hue(o.hue||0);n.saturation(o.saturation||0);if(!preview)tunePhoto(n,true)}
 }
 decorate(n,o);let duplicate=false,ghost=[]
 n.on('mousedown touchstart',e=>{if((tool!=='move'&&!scaled)||space||e.evt.button>0)return;e.cancelBubble=true;duplicate=e.evt.altKey
@@ -358,18 +356,18 @@ if(e.evt.ctrlKey||e.evt.metaKey)return select([o.id],true,true)
 if(e.evt.shiftKey&&sel.includes(o.id)){select(sel.filter(id=>id!==o.id&&(!o.path.length||nodes[id].getAttr('root')!==o.path[0])),true,true);n.stopDrag();return}
 if(!sel.includes(o.id))select(e.evt.shiftKey?[...sel,o.id]:[o.id])})
 n.setAttr('root',o.path[0])
-n.on('dragstart',()=>{handles?.hide();if(duplicate)for(let t of list()){let v=make(t).listening(false);frame.add(v);v.moveToBottom();v.moveUp();ghost.push(v)}})
+n.on('dragstart',()=>{dragGeometry=null;handles?.hide();if(duplicate)for(let t of list()){let v=make(t).listening(false);frame.add(v);v.moveToBottom();v.moveUp();ghost.push(v)}})
 n.on('dragmove',e=>{if(snap&&!e.evt.ctrlKey){
-let b=n.getClientRect({relativeTo:layer}),others=d.items.filter(t=>!t.hide&&!sel.includes(t.id)).map(t=>nodes[t.id].getClientRect({relativeTo:layer}))
+let b=n.getClientRect({relativeTo:layer})
 for(let [key,w,end] of [['x','width',d.w],['y','height',d.h]]){
-let targets=[0,end/2,end,...d.guides.filter(g=>g.axis===key).map(g=>g.at),...others.flatMap(t=>[t[key],t[key]+t[w]/2,t[key]+t[w]])],best=5/z,at
+let targets=dragBoxes()[key],best=5/z,at
 for(let t of targets)for(let v of [b[key],b[key]+b[w]/2,b[key]+b[w]])if(Math.abs(t-v)<Math.abs(best)){best=t-v;at=t}
 if(at!==undefined){n[key](n[key]()+best);guides[key].points(key==='x'?[at,0,at,d.h]:[0,at,d.w,at]).strokeWidth(1/z).show()}else guides[key].hide()
 }}
 let dx=n.x()-o.x,dy=n.y()-o.y;if(e.evt.shiftKey){if(Math.abs(dx)>Math.abs(dy)){dy=0;n.y(o.y)}else{dx=0;n.x(o.x)}}
 if(e.evt.ctrlKey||!snap){guides.x.hide();guides.y.hide()}measure.textContent='X '+round(n.x())+'   Y '+round(n.y())+'    Δ '+Math.round(dx)+' / '+Math.round(dy);measure.hidden=false;for(let a of list())if(a!==o)nodes[a.id].position({x:a.x+dx,y:a.y+dy})
 showDistances()})
-n.on('dragend',()=>{handles?.show();distanceLines.destroyChildren();guides.x.hide();guides.y.hide();measure.hidden=true;ghost=[];if(duplicate){duplicate=false;copy(list(),n.x()-o.x,n.y()-o.y);return}sync();let a=point(),f=hitFrame(a);if(f&&f!==d)return transfer(f);commit()})
+n.on('dragend',()=>{dragGeometry=null;handles?.show();distanceLines.destroyChildren();guides.x.hide();guides.y.hide();measure.hidden=true;ghost=[];if(duplicate){duplicate=false;copy(list(),n.x()-o.x,n.y()-o.y);return}sync();let a=point(),f=hitFrame(a);if(f&&f!==d)return transfer(f);commit()})
 n.on('dblclick dbltap',()=>{if(o.path.length&&sel.length>1){selectChild(o);return}select([o.id],true,true);if(o.kind==='pen')beginPathEdit(o);if(o.kind==='text')edit(o);if(o.kind==='image')cropEditor(o)})
 return n
 }
@@ -379,7 +377,7 @@ function showDistances(target){
 distanceLines.destroyChildren()
 let rect=o=>nodes[o.id].getClientRect({relativeTo:layer}),boxes=list().map(rect)
 if(!boxes.length)return
-let others=d.items.filter(o=>(!target||o.id===target)&&!o.hide&&!sel.includes(o.id)).map(rect)
+let others=dragGeometry&&!target?dragGeometry.others:d.items.filter(o=>(!target||o.id===target)&&!o.hide&&!sel.includes(o.id)).map(rect)
 for(let [x,y,w,h] of [['x','y','width','height'],['y','x','height','width']]){
 let l=Math.min(...boxes.map(b=>b[x])),r=Math.max(...boxes.map(b=>b[x]+b[w])),u=Math.min(...boxes.map(b=>b[y])),v=Math.max(...boxes.map(b=>b[y]+b[h]))
 let best=Infinity,p,q,t
@@ -394,16 +392,14 @@ distanceLines.add(new K.Line({points:x==='x'?[p,t,q,t]:[t,p,t,q],stroke:'#ea3868
 tr.on('transform',()=>{measure.hidden=false;measure.textContent=Math.round(Math.abs(tr.width()*tr.scaleX()))+' × '+Math.round(Math.abs(tr.height()*tr.scaleY()))})
 tr.on('transformend',()=>{measure.hidden=true;sync();commit()})
 function render(){
-tr.nodes([]);frame.destroyChildren();nodes={};frame.clip({x:0,y:0,width:d.w,height:d.h})
-frame.add(new K.Rect({width:d.w,height:d.h,fill:d.transparent?undefined:d.bg,listening:false}))
-for(let o of d.items){let n=make(fontPreview&&sel.includes(o.id)&&o.kind==='text'?{...o,font:fontPreview}:o);nodes[o.id]=n;frame.add(n)}
-layer.getChildren().filter(e=>e!==frame).forEach(e=>e.destroy())
+mountFrame()
+releaseOverlays()
 let boundary=new K.Rect({width:d.w,height:d.h,stroke:chosenFrame===d&&!sel.length&&!quiet?prefs.accent:prefs.border&&!quiet?'#94949477':undefined,fill:prefs.shadow&&!quiet?'#00000001':undefined,shadowEnabled:prefs.shadow&&!quiet,shadowColor:'black',shadowOpacity:.22,shadowBlur:12,shadowOffsetY:3,strokeWidth:(chosenFrame===d&&!sel.length?2:1)/z,listening:false});layer.add(boundary);boundary.moveToBottom();boundary.name('frameBorder')
 if(grid&&!quiet){let step=Math.max(10,Math.ceil(Math.max(d.w,d.h)/200/10)*10);for(let x=step;x<d.w;x+=step)layer.add(new K.Line({points:[x,0,x,d.h],stroke:'#78768a40',strokeWidth:1/z,listening:false}));for(let y=step;y<d.h;y+=step)layer.add(new K.Line({points:[0,y,d.w,y],stroke:'#78768a40',strokeWidth:1/z,listening:false}))}
-otherFrames();select(sel,false,true);stage.batchDraw()
+otherFrames();updatePhotos();select(sel,false,true);stage.batchDraw()
 }
 function select(ids,panel=true,direct=false){if(chosenFrame&&(panel||ids.length)){chosenFrame=null;frameOutline(false)}if(panel)distanceLines.destroyChildren();if(!direct){let roots=d.items.filter(o=>ids.includes(o.id)&&o.path.length).map(o=>o.path[0]);ids=[...new Set([...ids,...d.items.filter(o=>roots.includes(o.path[0])).map(o=>o.id)])]}sel=ids.filter(id=>nodes[id]&&nodes[id].visible()&&nodes[id].listening());if(panel)for(let o of list())for(let g of o.path)folded.delete(g);tr.keepRatio(scaled||list().some(o=>o.ratio));tr.nodes(sel.map(id=>nodes[id]));designHandles();if(panel)panels()}
-function commit(){for(let o of d.items)measureType(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw()}
+function commit(){for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw()}
 function draw(){if(draft&&(d!==draft.owner||draft.target&&!d.items.includes(draft.target)))setTool('move');$('title').value=d.title;render();panels();$('undo').disabled=pos<1;$('redo').disabled=pos>=history.length-1}
 function undo(dir){
  if(!history[pos+dir])return
@@ -496,12 +492,12 @@ on('layers',()=>{tab='layers';left()});on('assets',()=>{tab='assets';left()})
 function left(){
 $('navFilters').hidden=$('crumbs').hidden=$('layerSearch').hidden=tab!=='layers';let el=$('left'),scroll=el.parentElement.scrollTop
 $('layers').classList.toggle('selected',tab==='layers');$('assets').classList.toggle('selected',tab==='assets')
-if(tab==='assets'){
+if(tab==='assets'){treeState=null;
 el.innerHTML='<section><button class="drop" id="browse">＋ 이미지 가져오기</button><div class="grid" id="user"></div></section>'
 on('browse',()=>$('files').click())
 for(let id of uploads){let b=document.createElement('button'),im=document.createElement('img');im.src=pool[id].url;b.append(im);b.title=pool[id].name;b.onclick=()=>insert(id,center());b.ondragstart=e=>{e.dataTransfer.setData('text/forma',id)};$('user').append(b)}
 }else{
-el.innerHTML='';showTree(el)
+drawTree(el)
 }
 el.parentElement.scrollTop=scroll
 }
@@ -561,7 +557,7 @@ function size(){$('size').textContent=Math.round(d.w*$('factor').value)+' × '+M
 $('factor').onchange=size
 async function png(){
 let r=+$('factor').value;if(Math.max(d.w,d.h)*r>32000||d.w*d.h*r*r>65000000)return say('출력 크기가 커요. 배율을 낮춰 주세요.')
-try{await Promise.all(d.items.filter(o=>o.src).map(o=>preload(o.src).decode()));render();let canvas;try{layer.position({x:0,y:0});layer.scale({x:1,y:1});canvas=frame.toCanvas({x:0,y:0,width:d.w,height:d.h,pixelRatio:r})}finally{view()}canvas.toBlob(b=>b?download(b,'png'):say('이미지 저장 실패'))}catch{say('이미지 로딩 또는 출력 실패')}}
+try{await Promise.all(d.items.filter(o=>o.src).map(o=>preload(o.src).decode()));const canvas=exportFrame(r);canvas.toBlob(b=>b?download(b,'png'):say('이미지 저장 실패'))}catch{say('이미지 로딩 또는 출력 실패')}}
 
 function typing(){return !!document.querySelector('dialog[open]')||!!$('richType')||!!$('cropDialog')||$('shelf').open||$('modal').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)}
 window.onkeydown=e=>{

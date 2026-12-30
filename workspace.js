@@ -271,7 +271,7 @@ function commands(){
  if(sel.length)entries.unshift(...actions(),['이름 변경 Ctrl+R',renameSelection],['속성 복사 Ctrl+Alt+C',()=>styles(true)],['속성 붙여넣기 Ctrl+Alt+V',()=>styles(false)])
  if($('cropOpen'))entries.unshift(['자르기 · 크롭 · Crop',()=>$('cropOpen').click()])
  if(maskPair(list()))entries.unshift(['클리핑 마스크 · Mask',applyMask])
- actionSearch(entries)
+ entries.unshift(['글꼴 검색 · Fonts',fontPicker]);if(sel.length)entries.unshift(['스타일 항목 선택 · Paste properties',styleOptions]);actionSearch(entries)
 }
 function workspace(){
  cornerRotation();layerSearch()
@@ -286,7 +286,7 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',()=>{$('output').showModal()})
  on('export',()=>{$('output').close();png()})
- on('help',()=>ask('Forma 2.8.1 · 단축키',[
+ on('help',()=>ask('Forma 2.9 · 단축키',[
  'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',

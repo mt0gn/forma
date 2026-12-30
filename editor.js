@@ -273,14 +273,14 @@ let styleClip
 const commonStyle='fill stroke sw radius corners strokeMode dashSize dashGap alpha blend shadow shade softness offsetX offsetY shadeAlpha gradient endColor direction radial axis fillAlpha endAlpha stops'.split(' ')
 const typeStyle='font fs bold italic align lh spacing decoration casing wrapping hollow arc stretch tall vertical wordGap weight'.split(' ')
 const photoStyle='contrast light gray saturation hue blur'.split(' ')
-function styles(copy){
+function styles(copy,parts){
  let a=list(),o=a.at(-1);if(!o)return
- if(copy){styleClip=structuredClone(o);say('스타일 복사됨');return}
+ if(copy){styleClip={...structuredClone(o),keys:parts||[...commonStyle,...(o.kind==='text'?typeStyle:o.kind==='image'?photoStyle:[])]};say(parts?'선택한 스타일 복사됨':'스타일 복사됨');return}
  if(!styleClip)return say('먼저 스타일을 복사하세요')
  for(let t of a){
  let keys=[...commonStyle]
  if(t.kind===styleClip.kind)keys.push(...(t.kind==='image'?photoStyle:t.kind==='text'?typeStyle:[]))
- for(let k of keys)t[k]=structuredClone(styleClip[k])
+ for(let k of keys)if((parts||styleClip.keys).includes(k))t[k]=structuredClone(styleClip[k])
  }
  commit()
 }
@@ -396,7 +396,7 @@ tr.on('transformend',()=>{measure.hidden=true;sync();commit()})
 function render(){
 tr.nodes([]);frame.destroyChildren();nodes={};frame.clip({x:0,y:0,width:d.w,height:d.h})
 frame.add(new K.Rect({width:d.w,height:d.h,fill:d.transparent?undefined:d.bg,listening:false}))
-for(let o of d.items){let n=make(o);nodes[o.id]=n;frame.add(n)}
+for(let o of d.items){let n=make(fontPreview&&sel.includes(o.id)&&o.kind==='text'?{...o,font:fontPreview}:o);nodes[o.id]=n;frame.add(n)}
 layer.getChildren().filter(e=>e!==frame).forEach(e=>e.destroy())
 let boundary=new K.Rect({width:d.w,height:d.h,stroke:prefs.border&&!quiet?'#94949477':undefined,fill:prefs.shadow&&!quiet?'#00000001':undefined,shadowEnabled:prefs.shadow&&!quiet,shadowColor:'black',shadowOpacity:.22,shadowBlur:12,shadowOffsetY:3,strokeWidth:1/z,listening:false});layer.add(boundary);boundary.moveToBottom()
 if(grid&&!quiet){let step=Math.max(10,Math.ceil(Math.max(d.w,d.h)/200/10)*10);for(let x=step;x<d.w;x+=step)layer.add(new K.Line({points:[x,0,x,d.h],stroke:'#78768a40',strokeWidth:1/z,listening:false}));for(let y=step;y<d.h;y+=step)layer.add(new K.Line({points:[0,y,d.w,y],stroke:'#78768a40',strokeWidth:1/z,listening:false}))}
@@ -489,7 +489,7 @@ el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Mal
 if(el.type==='number'||el.type==='range'){v=limit(+v,+el.min,+el.max);if(key==='alpha')v/=100}
 if(['fill','stroke','bg','endColor','shade'].includes(key))logColor(v);if(o)patch(key,v);else{if(key==='preset'){if(!v)return;[d.w,d.h]=v.split(',').map(Number)}else d[key]=v;commit();if(['preset','w','h'].includes(key))fit()}}
 })
-inspector(p,a,scroll)
+inspector(p,a,scroll);reusePanel(a)
 }
 let uploads=[]
 on('layers',()=>{tab='layers';left()});on('assets',()=>{tab='assets';left()})

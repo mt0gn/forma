@@ -56,7 +56,7 @@ function listColors(scope){
   if(o.shadow)put(o,'shade','#171223')
  }
  if(scope==='selection')list().forEach(visit)
- else for(let f of scope==='frame'?[d]:allFrames()){if(!f.transparent)put(f,'bg');f.items.forEach(visit)}
+ else for(let f of scope==='frame'?[d]:scope==='page'?boards:allFrames()){if(!f.transparent)put(f,'bg');f.items.forEach(visit)}
  return map
 }
 function colorBook(){
@@ -386,7 +386,7 @@ function initDesign(){
  quick.id='colorQuick';quick.title='색상 관리 · 프로젝트 팔레트'
  quick.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="10" cy="6.8" r="5.3"/><circle cx="6.4" cy="13" r="5.3"/><circle cx="13.6" cy="13" r="5.3"/></svg>'
  quick.onclick=colorBook;$('findAction').after(quick)
- document.body.insertAdjacentHTML('beforeend','<dialog id="colorsDialog"><form method="dialog"><button aria-label="닫기">×</button></form><h3>색상 관리</h3><select id="colorScope" aria-label="교체 범위"><option value="selection">선택 레이어</option><option value="frame">현재 프레임</option><option value="document">문서 전체</option></select><p class="hint">교체는 선택 범위의 숨김·잠금 레이어도 포함합니다. 사진 원본은 유지됩니다.</p><div id="usedColors"></div><h3>프로젝트 팔레트</h3><div id="savedColors"></div></dialog>')
+ document.body.insertAdjacentHTML('beforeend','<dialog id="colorsDialog"><form method="dialog"><button aria-label="닫기">×</button></form><h3>색상 관리</h3><select id="colorScope" aria-label="교체 범위"><option value="selection">선택 레이어</option><option value="frame">현재 프레임</option><option value="page">현재 페이지</option><option value="document">문서 전체</option></select><p class="hint">교체는 선택 범위의 숨김·잠금 레이어도 포함합니다. 사진 원본은 유지됩니다.</p><div id="usedColors"></div><h3>프로젝트 팔레트</h3><div id="savedColors"></div></dialog>')
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!typing()&&(spacingKey||paintTarget)){
    e.stopImmediatePropagation();spacingKey=null;paintTarget=null;draw()

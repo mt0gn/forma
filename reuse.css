@@ -1,0 +1,18 @@
+#fontPicker{position:fixed;inset:68px 16px auto auto;margin:0;width:min(330px,94vw);padding:14px;max-height:85vh;overflow:auto}
+#fontPicker::backdrop{background:transparent}
+#fontPicker strong{flex:1}
+#fontPicker :is(select,input){margin:5px 0;width:100%}
+#fontPicker .row button{font-size:12px;white-space:nowrap}
+#families{height:min(44vh,420px);overflow-y:auto;margin:8px 0}
+.family{display:flex;align-items:center;border-radius:5px}
+.family button:first-child{flex:1;text-align:left;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family.highlight,.family:hover,#fontTabs .active{background:var(--selected)}
+#fontNote,#styleSource{color:var(--sub);line-height:1.5;overflow-wrap:anywhere}
+#props #browseFonts,#props #styleOptions,#props #fontWarning{background:var(--input);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0}
+#props #fontRow #browseFonts{flex:2;min-width:0;width:auto}
+#props #fontWarning{color:var(--ink);border:1px solid #db9028}
+#styleChecks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+#styleChecks label{display:flex;align-items:center;gap:6px}
+#styleChecks input{width:16px;height:16px;accent-color:var(--accent)}
+#pasteParts{background:var(--accent);color:white}
+#styleOptionsDialog{width:min(360px,94vw)}

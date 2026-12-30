@@ -83,11 +83,10 @@ function typeNode(o,a){
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   for(let g of glyphs){
    c.save();c.translate(g.x,g.y);c.rotate(g.t);c.scale(sx,sy);c.font=g.font
-   c.fillStyle=g.m.color||o.fill
+   c.fillStyle=rgba(g.m.color||o.fill,o.fillAlpha)
    if(o.gradient&&!g.m.color){
     let local=p=>[((p.x-g.x)*Math.cos(g.t)+(p.y-g.y)*Math.sin(g.t))/sx,((p.y-g.y)*Math.cos(g.t)-(p.x-g.x)*Math.sin(g.t))/sy]
-    let gradient=c.createLinearGradient(...local(node.fillLinearGradientStartPoint()),...local(node.fillLinearGradientEndPoint()))
-    gradient.addColorStop(0,o.fill);gradient.addColorStop(1,o.endColor||'#5940ff');c.fillStyle=gradient
+    c.fillStyle=typeGradient(c,node,o,local)
    }
    if(o.sw||o.hollow){c.strokeStyle=g.m.color&&o.hollow?g.m.color:o.stroke;c.lineWidth=o.sw||1;c.strokeText(g.text,0,0)}
    if(!o.hollow)c.fillText(g.text,0,0)

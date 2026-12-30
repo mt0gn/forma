@@ -57,7 +57,7 @@ function syncTips(){
 }
 function collapsible(section,open,kind){
  let h=section.querySelector('h3');if(!h)return
- let key=kind+'/'+h.textContent
+ let key=kind+'/'+(section.classList.contains('info')?'레이어':h.textContent)
  h.tabIndex=0;h.setAttribute('role','button')
  function show(v){section.classList.toggle('shut',!v);h.setAttribute('aria-expanded',String(v))}
  show(prefs.sections[key]??open)
@@ -82,11 +82,9 @@ function scrub(input){
  grip.onclick=e=>e.preventDefault()
 }
 function gap(axis,value){
- let wh=axis==='x'?'width':'height',items=list().map(o=>({o,r:nodes[o.id].getClientRect({relativeTo:layer})})).sort((a,b)=>a.r[axis]-b.r[axis])
- let start=items[0].r[axis]
- if(value===undefined)return round(items[1].r[axis]-start-items[0].r[wh])
- for(let {o,r} of items){o[axis]+=start-r[axis];start+=r[wh]+value}
- commit()
+ if(value!==undefined)return arrange(axis,value,false)
+ let {gaps,mean}=gapInfo(axis)
+ return gaps.length&&gaps.every(v=>Math.abs(v-mean)<.05)?mean:''
 }
 function logColor(v){
  if(!/^#[0-9a-f]{6}$/i.test(v))return
@@ -125,7 +123,7 @@ function inspector(root,a,scroll){
   if(kind==='multi'){
    let alignment=find('정렬')
    alignment.insertAdjacentHTML('beforeend',row(...['x','y'].map(k=>'<label>'+(k==='x'?'가로':'세로')+' 간격<input id="gap-'+k+'" type="number" min="-50000" max="50000" value="'+gap(k)+'"></label>')))
-   for(let k of ['x','y'])$('gap-'+k).onchange=e=>gap(k,+e.target.value)
+   for(let k of ['x','y']){let el=$('gap-'+k);el.placeholder='혼합';el.onchange=e=>gap(k,+e.target.value)}
    for(let input of root.querySelectorAll('[id^="f-"]')){
     let k=input.id.slice(2);if(k==='hex')k='fill'
     if(!a.some(t=>t[k]!==o[k]))continue
@@ -152,6 +150,8 @@ function inspector(root,a,scroll){
    }
   }
  }
+ designPanel(root,a,find)
+ opened.push('색상');if(o?.gradient)opened.push('채우기 방식')
  for(let s of root.querySelectorAll('section'))collapsible(s,opened.includes(s.querySelector('h3').textContent),kind)
  root.querySelectorAll('input[type=number]').forEach(scrub)
  root.parentElement.scrollTop=lastInspect===key?scroll:0
@@ -267,7 +267,7 @@ function toolsMenu(button,items){
  $('menu').style.top=Math.max(4,r.top-$('menu').offsetHeight-8)+'px'
 }
 function commands(){
- let entries=[...Object.keys(names).map(k=>[names[k]+'  ·  '+k,()=>$('t-'+k).click()]),['환경설정 · Preferences',preferences],['전체 보기 Shift+1',fitAll],['100% Shift+0',()=>zoom(1/z)],['선택 영역 Shift+2',fitSelected],['눈금자 Shift+R',()=>setting('rulers',!rulers)],['집중 모드 Ctrl+\\',focusView],['단축키 도움말',()=>$('help').click()],['내보내기 · Export',()=>$('png').click()]]
+ let entries=[['색상 관리 · Colors / Palette',colorBook],...Object.keys(names).map(k=>[names[k]+'  ·  '+k,()=>$('t-'+k).click()]),['환경설정 · Preferences',preferences],['전체 보기 Shift+1',fitAll],['100% Shift+0',()=>zoom(1/z)],['선택 영역 Shift+2',fitSelected],['눈금자 Shift+R',()=>setting('rulers',!rulers)],['집중 모드 Ctrl+\\',focusView],['단축키 도움말',()=>$('help').click()],['내보내기 · Export',()=>$('png').click()]]
  if(sel.length)entries.unshift(...actions(),['이름 변경 Ctrl+R',renameSelection],['속성 복사 Ctrl+Alt+C',()=>styles(true)],['속성 붙여넣기 Ctrl+Alt+V',()=>styles(false)])
  if($('cropOpen'))entries.unshift(['자르기 · 크롭 · Crop',()=>$('cropOpen').click()])
  if(maskPair(list()))entries.unshift(['클리핑 마스크 · Mask',applyMask])
@@ -295,7 +295,10 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',()=>{$('output').showModal()})
  on('export',()=>{$('output').close();png()})
- on('help',()=>ask('Forma 2.7.1 · 단축키',[
+ on('help',()=>ask('Forma 2.8 · 단축키',[
+ '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
+ '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',
+ '다중 선택 → 정렬 → 간격 핸들 · 분홍색 핸들을 끌어 간격 조절 · Esc 종료',
  'V 선택 · K 비례 크기 · H 이동 · F 프레임',
  'R 사각형 · O 원 · L 선 · Shift+L 화살표 · T 텍스트',
  'P 펜 · 드래그 곡선 · Enter 열린 선 · Shift+Enter 닫기',

@@ -447,7 +447,7 @@ function row(...v){return '<div class="row">'+v.join('')+'</div>'}
 function sec(t,...v){return '<section><h3>'+t+'</h3>'+v.join('')+'</section>'}
 function field(key,label,v,min=-50000,max=50000,step=1,type='number'){return '<label>'+label+'<input id="f-'+key+'" type="'+type+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(typeof v==='number'?round(v):v)+'"></label>'}
 function choice(k,arr,v){return '<select id="f-'+k+'">'+arr.map(([x,l])=>'<option value="'+esc(x)+'" '+(v===x?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'}
-function panels(){boardPanel();left();size();let a=list(),o=a.at(-1),p=$('props'),scroll=p.parentElement.scrollTop
+function panels(){boardPanel();left();let a=list(),o=a.at(-1),p=$('props'),scroll=p.parentElement.scrollTop
 if(!o){
 p.innerHTML=sec('프레임',field('name','이름',d.name,0,0,1,'text'),row(btn('cloneF','복제'),btn('delF','삭제')),row(field('left','X',d.left),field('top','Y',d.top)),choice('preset',[['','크기 선택'],['1080,1350','포스터 · 4:5'],['1080,1920','스토리 · 9:16'],['1080,1080','정사각형'],['800,3200','상세 페이지'],['1920,1080','화면 · 16:9'],['1240,1754','A4 · 세로']],''),row(field('w','너비',d.w,16,24000),field('h','높이',d.h,16,24000)),row(btn('swap','가로 ↔ 세로'),btn('grid',grid?'격자 끄기':'격자 켜기')))+sec('배경',row(field('bg','색상',d.bg,0,0,1,'color'),field('hex','HEX',d.bg,0,0,1,'text')),row(btn('clearbg',d.transparent?'✓ 투명 배경':'투명 배경')))+sec('시작하기','<button class="drop" id="pick">＋ 이미지 가져오기</button><p class="hint">그림을 끌어 놓거나 붙여 넣으세요. 위 도구로 도형과 글자를 그릴 수 있어요.</p>')
 on('cloneF',()=>duplicateFrame(d));$('delF').disabled=boards.length===1;on('delF',()=>deleteFrame(d));on('pick',()=>$('files').click());on('swap',()=>{[d.w,d.h]=[d.h,d.w];commit();fit()});on('grid',()=>{setting('grid',!grid)});on('clearbg',()=>{d.transparent=!d.transparent;commit()})
@@ -553,11 +553,7 @@ on('save',save)
 function replace(fn){flush();if(dirty&&(!db||pending))ask('현재 도안을 닫을까요?','저장하지 않은 변경은 사라질 수 있어요. 보관하려면 취소 후 JSON으로 저장하세요.',fn);else fn()}
 on('fresh',()=>replace(()=>{init(blank());schedule()}));on('open',()=>replace(()=>$('json').click()))
 $('json').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(f)try{load(JSON.parse(await f.text()));schedule()}catch{say('올바른 Forma JSON 파일을 선택하세요')}}
-function size(){$('size').textContent=Math.round(d.w*$('factor').value)+' × '+Math.round(d.h*$('factor').value)+' px'}
-$('factor').onchange=size
-async function png(){
-let r=+$('factor').value;if(Math.max(d.w,d.h)*r>32000||d.w*d.h*r*r>65000000)return say('출력 크기가 커요. 배율을 낮춰 주세요.')
-try{await Promise.all(d.items.filter(o=>o.src).map(o=>preload(o.src).decode()));const canvas=exportFrame(r);canvas.toBlob(b=>b?download(b,'png'):say('이미지 저장 실패'))}catch{say('이미지 로딩 또는 출력 실패')}}
+setupArchive()
 
 function typing(){return !!document.querySelector('dialog[open]')||!!$('richType')||!!$('cropDialog')||$('shelf').open||$('modal').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)}
 window.onkeydown=e=>{
@@ -588,6 +584,8 @@ else if(!mod&&k==='i')pickColor()
 else if(mod&&e.altKey&&k==='m'){if(list().length===1&&list()[0].mask)releaseMask(list()[0]);else applyMask()}
 else if(k===' '){space=true;setTool(tool)}
 else if(mod&&k==='g'){if(sel.length>1||e.shiftKey)groupItems(e.shiftKey)}
+else if(mod&&e.shiftKey&&k==='e')openOutput()
+else if(mod&&e.altKey&&k==='s')versions()
 else if(mod&&k==='s')save()
 else if(mod&&k==='o')$('open').click()
 else if(mod&&k==='z')undo(e.shiftKey?1:-1)

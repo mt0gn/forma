@@ -55,7 +55,7 @@ function libraryRows(entries){
     let next=uid();v.doc.title+=' 복사본';v.time=Date.now();works.add(v,next)
     for(let id of v.assets){let r=files.get(key+':'+id);r.onsuccess=()=>{if(!r.result)return tx.abort();files.add(r.result,next+':'+id)}}
    }else if(op==='purge'){
-    works.delete(key);for(let id of v.assets)files.delete(key+':'+id)
+    works.delete(key);tx.objectStore('meta').delete(checkpointKey(key));for(let id of v.assets)files.delete(key+':'+id)
    }else{
     if(op==='trash'||op==='restore')v.trash=op==='trash'
     else v.doc.title=op.title
@@ -87,6 +87,7 @@ function libraryRows(entries){
   }else{
    option('이름 변경',()=>{let title=prompt('프로젝트 이름',v.doc.title)?.trim();if(title)change(key,{title})})
    option('복제',()=>change(key,'copy'))
+   option('복구 지점',()=>versions(key))
    option('휴지통으로',()=>ask('휴지통으로 이동',v.doc.title+'을 휴지통으로 옮길까요?',()=>change(key,'trash')))
   }
   row.append(open,menu);box.append(row,opts)

@@ -142,12 +142,3 @@ function passiveFrame(f,x,y){
   previewImages.push(n)
  }
 }
-function exportFrame(r){
- // Fresh export nodes bypass viewport culling and preview sampling.
- const group=new K.Group({clipWidth:d.w,clipHeight:d.h})
- try{
-  group.add(new K.Rect({width:d.w,height:d.h,fill:d.transparent?undefined:d.bg,listening:false}))
-  for(let o of d.items)if(!o.hide)group.add(make(o))
-  return group.toCanvas({x:0,y:0,width:d.w,height:d.h,pixelRatio:r})
- }finally{group.destroy()}
-}

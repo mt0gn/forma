@@ -230,7 +230,7 @@ function setTool(k){if(k!=='move'&&chosenFrame){chosenFrame=null;frameOutline(fa
  if(k!=='pen'){draft=null;penPhoto.destroyChildren();penOverlay.destroyChildren();if(gesture?.pen)gesture=null}
  else if(!draft){draft={owner:d,pts:[]};paintPen()}
  penBar.hidden=k!=='pen';tool=k;updateTool(k);for(let n in names)$('t-'+n).classList.toggle('active',k===n);stage.container().style.cursor=space||k==='hand'?'grab':k==='move'?'default':'crosshair';tr.visible((k==='move'||scaled)&&!space);layer.listening((k==='move'||scaled)&&!space&&!quiet);designHandles()}
-function view(){updatePhotos();designHandles();if(draft)paintPen();for(let g of [layer,ui]){g.position({x:X,y:Y});g.scale({x:z,y:z})}$('zoom').textContent=Math.round(z*100)+'%';rulerDraw();stage.batchDraw()}
+function view(){updatePhotos();designHandles();if(draft)paintPen();for(let g of [layer,ui]){g.position({x:X,y:Y});g.scale({x:z,y:z})}$('edit')?.reposition();$('zoom').textContent=Math.round(z*100)+'%';rulerDraw();stage.batchDraw()}
 function fit(){fitBounds(0,0,d.w,d.h)}
 function zoom(f,p={x:stage.width()/2,y:stage.height()/2}){let a=limit(z*f,.005,10);X=p.x-(p.x-X)*a/z;Y=p.y-(p.y-Y)*a/z;z=a;view()}
 function resize(){let w=stage.width(),h=stage.height();stage.size({width:$('area').clientWidth,height:$('area').clientHeight});if(w&&h){X+=(stage.width()-w)/2;Y+=(stage.height()-h)/2;view()}else fit()}
@@ -364,7 +364,7 @@ let mid=(p+q)/2
 distanceLines.add(new K.Line({points:x==='x'?[p,t,q,t]:[t,p,t,q],stroke:'#ea3868',strokeWidth:1/z}),new K.Text({x:(x==='x'?mid:t)-23/z,y:(x==='x'?t:mid)-16/z,width:46/z,align:'center',fontSize:12/z,fontStyle:'bold',text:String(round(best)),fill:'#db1451',stroke:'white',strokeWidth:3/z,fillAfterStrokeEnabled:true}))
 }}
 tr.on('transform',()=>{measure.hidden=false;measure.textContent=Math.round(Math.abs(tr.width()*tr.scaleX()))+' × '+Math.round(Math.abs(tr.height()*tr.scaleY()))})
-tr.on('transformend',()=>{measure.hidden=true;sync();commit()})
+tr.on('transformend',()=>{measure.hidden=true;sync();commit();stage.draw()})
 function render(){
 mountFrame()
 releaseOverlays()
@@ -373,8 +373,8 @@ if(grid&&!quiet){let step=Math.max(10,Math.ceil(Math.max(d.w,d.h)/200/10)*10);fo
 otherFrames();updatePhotos();select(sel,false,true);stage.batchDraw()
 }
 function select(ids,panel=true,direct=false){if(chosenFrame&&(panel||ids.length)){chosenFrame=null;frameOutline(false)}if(panel)distanceLines.destroyChildren();if(!direct){let roots=d.items.filter(o=>ids.includes(o.id)&&o.path.length).map(o=>o.path[0]);ids=[...new Set([...ids,...d.items.filter(o=>roots.includes(o.path[0])).map(o=>o.id)])]}sel=ids.filter(id=>nodes[id]&&nodes[id].visible()&&nodes[id].listening());if(panel)for(let o of list())for(let g of o.path)folded.delete(g);tr.keepRatio(scaled||list().some(o=>o.ratio));tr.nodes(sel.map(id=>nodes[id]));designHandles();if(panel)panels()}
-function commit(){cleanMattes();for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw()}
-function draw(){if(draft&&(d!==draft.owner||draft.target&&!d.items.includes(draft.target)))setTool('move');$('title').value=d.title;render();panels();$('undo').disabled=pos<1;$('redo').disabled=pos>=history.length-1}
+function commit(options){cleanMattes();for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw(options?.keepPanel)}
+function draw(keepPanel){if(draft&&(d!==draft.owner||draft.target&&!d.items.includes(draft.target)))setTool('move');$('title').value=d.title;render();if(keepPanel!==true)panels();$('undo').disabled=pos<1;$('redo').disabled=pos>=history.length-1}
 function undo(dir){
  if(!history[pos+dir])return
  views.set(page.id,[X,Y,z])
@@ -388,7 +388,65 @@ on('undo',()=>undo(-1));on('redo',()=>undo(1))
 $('title').onchange=e=>{d.title=e.target.value.trim()||'제목 없는 도안';commit()}
 function item(k,x,y,w,h){return {path:[],id:uid(),name:names[k].split(' ')[0],kind:k,x,y,w,h,fill:k==='text'?'#17161d':'#d9d9d9',angle:0,alpha:1,stroke:'#17161d',sw:k==='line'?5:0,radius:0,fs:Math.round(d.w*.06),text:'텍스트',font:'Malgun Gothic',bold:true,italic:false,align:'left',lh:1.2,spacing:0,crop:1,cx:.5,cy:.5,gray:false,contrast:0,light:0}}
 function add(arr){d.items.push(...arr);sel=arr.map(o=>o.id);setTool('move');commit()}
-function edit(o){let el=document.createElement('textarea');el.id='edit';el.value=o.text;let saveCopy=trackCopy(el,o);let p=nodes[o.id].getAbsolutePosition();el.style.cssText='left:'+limit(p.x,0,Math.max(0,stage.width()-260))+'px;top:'+limit(p.y,0,Math.max(0,stage.height()-120))+'px;width:'+Math.min(stage.width(),Math.max(250,o.w*z))+'px;height:115px;font-size:18px';$('area').append(el);el.focus();el.select();el.addEventListener('input',()=>previewCopy(o,el.value));el.onblur=()=>{if(el.value.trim())saveCopy();el.remove();commit()};el.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){el.value=o.text;el.blur()}if(e.key==='Enter'&&e.ctrlKey)el.blur()}}
+function positionEditor(el,o){
+ const n=nodes[o.id]
+ if(!n)return
+ const p=n.getAbsolutePosition(),h=n.height(),w=n.width()
+ const inner=o.verticalAlign&&o.verticalAlign!=='top'&&o.boxMode==='fixed'
+ const content=inner?Math.min(h,n.textArr?.length*o.fs*o.lh||h):h
+ const top=(h-content)*(o.verticalAlign==='middle'?.5:1)
+ Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:Math.max(2,w)+'px',height:Math.max(2,h)+'px',
+  paddingTop:top+'px',transform:'rotate('+o.angle+'deg) scale('+z+')'})
+ el.scrollLeft=el.scrollTop=0
+}
+function edit(o){
+ if($('edit')||o.lock)return
+ const el=document.createElement('textarea')
+ el.id='edit';el.value=o.text;el.spellcheck=false
+ el.setAttribute('aria-label','캔버스 텍스트 편집')
+ const free=o.boxMode==='width'||o.wrapping==='none'
+ el.wrap=free?'off':'soft'
+ Object.assign(el.style,{
+  fontFamily:JSON.stringify(o.font)+', sans-serif',fontSize:o.fs+'px',lineHeight:String(o.lh),
+  fontWeight:o.weight||(o.bold?700:400),fontStyle:o.italic?'italic':'normal',
+  letterSpacing:(o.spacing||0)+'px',wordSpacing:(o.wordGap||0)+'px',textAlign:o.align,
+  textTransform:o.casing==='upper'?'uppercase':o.casing==='lower'?'lowercase':'none',
+  whiteSpace:free?'pre':'pre-wrap',wordBreak:o.wrapping==='char'?'break-all':'normal',
+  caretColor:prefs.accent||'#654cff'
+ })
+ const save=trackCopy(el,o)
+ el.reposition=()=>positionEditor(el,o)
+ $('area').append(el);el.reposition();el.focus({preventScroll:true});el.select()
+ let cancel=false
+ el.onblur=e=>{
+  if(!cancel&&el.value.trim())save()
+  el.remove();commit({keepPanel:!!e.relatedTarget?.closest?.("#props button")})
+ }
+ el.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.isComposing||e.keyCode===229)return
+  if(e.key==='Escape'){cancel=true;el.blur()}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();el.blur()}
+ }
+}
+// A transform remounts the text node between clicks. Catch the second press before Konva starts a new drag.
+stage.container().addEventListener('mousedown',e=>{
+ if(e.button||e.detail!==2||scaled||sel.length!==1)return
+ const o=list()[0]
+ if(o?.kind!=='text')return
+ const rect=stage.container().getBoundingClientRect()
+ for(const side of ['middle-left','middle-right']){
+  const p=tr.findOne('.'+side).getAbsolutePosition()
+  if(Math.hypot(e.clientX-rect.left-p.x,e.clientY-rect.top-p.y)>7)continue
+  e.preventDefault();e.stopImmediatePropagation()
+  o.boxMode='width';commit();stage.draw();return
+ }
+},true)
+tr.on('dbltap',e=>{
+ if(scaled||sel.length!==1||!['middle-left','middle-right'].includes(e.target.name().split(' ')[0]))return
+ const o=list()[0]
+ if(o?.kind==='text'){o.boxMode='width';commit();e.cancelBubble=true}
+})
 stage.on('mousedown touchstart',e=>{
 if(e.evt.button===2)return
 if(quiet&&!space)return;if(space||tool==='hand'||e.evt.button===1){gesture={pan:stage.getPointerPosition(),X,Y};return}
@@ -403,7 +461,7 @@ let p=g.p,q=point(),b=box(p,q),k=g.k
 if(k==='move'){if(b.width*z>3||b.height*z>3)select([...new Set([...(g.multi?sel:[]),...d.items.filter(o=>K.Util.haveIntersection(b,nodes[o.id].getClientRect({relativeTo:layer}))).map(o=>o.id)])]);return}
 let click=Math.max(b.width,b.height)*z<5,size=d.w*.2,w=click?(k==='text'?d.w*.45:size):Math.max(2,b.width),h=click?size:Math.max(2,b.height)
 if(k==='frame'){setTool('move');addBoard(d.left+b.x,d.top+b.y,click?d.w:w,click?d.h:h);return}
-let arrow=k==='arrow';if(arrow)k='line';let o=item(k,click?p.x:b.x,click?p.y:b.y,w,h);if(k==='text')o.boxMode=click?'width':'fixed'
+let arrow=k==='arrow';if(arrow)k='line';let o=item(k,click?p.x:b.x,click?p.y:b.y,w,h);if(k==='text')o.boxMode=click?'width':'height'
 if(k==='line'){if(arrow){o.arrow=true;o.name='화살표'}o.x=p.x;o.y=p.y;o.h=1;o.w=click?size:Math.hypot(q.x-p.x,q.y-p.y);o.angle=click?0:Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;if(e.evt.shiftKey)o.angle=Math.round(o.angle/45)*45}
 if(e.evt.shiftKey&&['rect','ellipse','star','polygon'].includes(k))o.h=o.w
 add([o]);if(k==='text')edit(o)
@@ -452,7 +510,7 @@ for(let k of ['ratio','bold','italic','gray','shadow','gradient'])if($(k))on(k,(
 if($('resetCrop')){on('resetCrop',()=>{let im=preload(o.src);Object.assign(o,{h:o.w*im.naturalHeight/im.naturalWidth,cx:.5,cy:.5,crop:1,ratio:true});commit()});on('fillFrame',()=>{Object.assign(o,{w:d.w,h:d.h,x:0,y:0,angle:0,ratio:false,crop:1,cx:.5,cy:.5});commit()});on('resetFx',()=>{Object.assign(o,{gray:false,light:0,contrast:0,saturation:0,hue:0,blur:0});commit()})}
 }
 p.querySelectorAll('[id^="f-"]').forEach(el=>{let key=el.id.slice(2)
-if(key==='text'&&o){let update=trackCopy(el,o);el.addEventListener('input',()=>previewCopy(o,el.value));el.onchange=()=>{update();commit()};return}
+if(key==='text'&&o){let update=trackCopy(el,o);el.onchange=()=>{update();commit({keepPanel:true})};return}
 if(el.type==='range'){let out=document.createElement('output');out.style.cssText='float:right;color:#5940dd;font-variant-numeric:tabular-nums';out.textContent=el.value;el.before(out);el.addEventListener('input',()=>out.textContent=el.value)}
 if(el.type==='range'||el.type==='color')el.oninput=()=>{let v=el.type==='range'?+el.value:el.value;if(o)for(let t of a)t[key]=v;else d[key]=v;render()}
 el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Malgun Gothic'}if(key==='hex'){if(!/^#[0-9a-f]{6}$/i.test(v))return panels();key=o?'fill':'bg'}

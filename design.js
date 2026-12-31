@@ -297,7 +297,7 @@ function units(){
   groups.get(key).push(o)
  }
  return [...groups.values()].map(items=>{
-  let boxes=items.map(o=>nodes[o.id].getClientRect({relativeTo:layer,skipShadow:true}))
+  let boxes=items.map(o=>nodes[o.id].getClientRect({relativeTo:layer,skipShadow:true,skipStroke:o.kind==="text"}))
   let x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y))
   return {items,x,y,width:Math.max(...boxes.map(b=>b.x+b.width))-x,height:Math.max(...boxes.map(b=>b.y+b.height))-y}
  })

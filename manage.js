@@ -107,14 +107,19 @@ function openLibrary(trash=false){
  }
 }
 
-function previewCopy(o,value){
+function previewCopy(o,state){
  const index=d.items.indexOf(o)
  if(index<0)return
- const temp={...o,marks:structuredClone(o.marks||{})}
- changeCopy(temp,value)
+ const temp={...o,...state}
  measureType(temp)
  d.items[index]=temp
- try{render()}finally{d.items[index]=o}
+ try{
+  render()
+  const n=nodes[o.id]
+  if($('boxW'))$('boxW').value=round(n.width())
+  if($('boxH'))$('boxH').value=round(n.height())
+  if($('edit')&&$('f-text'))$('f-text').value=temp.text
+ }finally{d.items[index]=o}
 }
 function textProps(o){
  return {text:o.casing==='upper'?o.text.toUpperCase():o.casing==='lower'?o.text.toLowerCase():o.text,textDecoration:o.decoration||'',fontSize:o.fs,fontFamily:o.font,fontStyle:(o.bold?'bold ':'')+(o.italic?'italic':'normal'),align:o.align,lineHeight:o.lh,letterSpacing:o.spacing,wrap:o.wrapping||'word'}
@@ -136,7 +141,7 @@ function resizeType(n,o){
  n.on('transform',()=>{
   const anchor=tr.getActiveAnchor()
   if(scaled||!anchor||anchor==='rotater')return
-  const mode=anchor.startsWith('middle')&&o.boxMode!=='fixed'?'height':'fixed'
+  const mode=anchor.startsWith('middle')?'height':'fixed'
   n.setAttr('nextMode',mode)
   const w=Math.max(1,n.width()*n.scaleX()),h=Math.max(1,n.height()*n.scaleY())
   const temp={...o,w,h,boxMode:mode}

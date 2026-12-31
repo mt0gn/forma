@@ -167,7 +167,12 @@ function spanEditor(o){
 
 function trackCopy(el,o){
  let state={text:o.text,marks:o.marks}
- el.addEventListener('input',()=>changeCopy(state,el.value))
+ el.addEventListener('focus',()=>{if(el.value===o.text)state={text:o.text,marks:o.marks}})
+ el.addEventListener('input',()=>{
+  changeCopy(state,el.value)
+  previewCopy(o,state)
+  el.reposition?.()
+ })
  return ()=>{
   changeCopy(state,el.value)
   if(o.text!==el.value){o.text=state.text;o.marks=state.marks}

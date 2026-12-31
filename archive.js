@@ -100,7 +100,7 @@ function zipFiles(entries){
  return new Blob([...parts,...records,Uint8Array.from([80,75,5,6,0,0,0,0,...count,...count,...u32(size),...u32(offset),0,0])],{type:'application/zip'})
 }
 function selectedArea(){
- const boxes=list().map(o=>nodes[o.id].getClientRect({relativeTo:layer}))
+ const boxes=list().map(fxBounds)
  if(!boxes.length)return null
  const x=Math.floor(Math.min(...boxes.map(b=>b.x))),y=Math.floor(Math.min(...boxes.map(b=>b.y)))
  return {x,y,w:Math.ceil(Math.max(...boxes.map(b=>b.x+b.width)))-x,h:Math.ceil(Math.max(...boxes.map(b=>b.y+b.height)))-y,items:selectionWithMasks(),transparent:true,name:'선택 영역'}

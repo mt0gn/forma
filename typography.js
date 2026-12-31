@@ -126,7 +126,7 @@ function spanEditor(o){
  text.value=o.text;work.marks??={}
  function show(){
   let n=make({...work,x:0,y:0,angle:0,alpha:1,blend:'source-over',hide:false})
-  let margin=Math.max(work.fs*.6,work.sw),width=n.width()+margin*2,height=n.height()+margin*2
+  let margin=Math.max(work.fs*.6,work.sw,fxPadding(work)),width=n.width()+margin*2,height=n.height()+margin*2
   let canvas=n.toCanvas({x:-margin,y:-margin,width,height,pixelRatio:Math.min(2,1080/width,400/height)})
   canvas.style.cssText='display:block;position:static;max-width:100%;max-height:136px';preview.replaceChildren(canvas);n.destroy()
  }

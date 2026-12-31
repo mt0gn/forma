@@ -242,7 +242,7 @@ function center(){return {x:limit((stage.width()/2-X)/z,0,d.w),y:limit((stage.he
 function preload(id){if(cache.has(id))return cache.get(id);let im=new Image();cache.set(id,im);im.onload=()=>{if(boards.some(f=>f.items.some(o=>o.src===id)))render()};im.src=pool[id].url;return im}
 let styleClip
 const commonStyle='fill stroke sw radius corners strokeMode dashSize dashGap alpha blend shadow shade softness offsetX offsetY shadeAlpha gradient endColor direction radial axis fillAlpha endAlpha stops'.split(' ')
-const typeStyle='font fs bold italic align lh spacing decoration casing wrapping hollow arc stretch tall vertical wordGap weight'.split(' ')
+const typeStyle='font fs bold italic align lh spacing decoration casing wrapping hollow arc stretch tall vertical wordGap weight fx'.split(' ')
 const photoStyle='contrast light gray saturation hue blur'.split(' ')
 function styles(copy,parts){
  let a=list(),o=a.at(-1);if(!o)return
@@ -269,7 +269,7 @@ function extras(o,single){
  h+=typePanel(o)+sec('타이포그래피',field('fontName','설치된 글꼴 이름',o.font,0,0,1,'text'),row(choice('decoration',[['','장식 없음'],['underline','밑줄'],['line-through','취소선']],o.decoration),choice('casing',[['','원문'],['upper','대문자'],['lower','소문자']],o.casing)),choice('wrapping',[['word','단어 단위 줄바꿈'],['char','글자 단위 줄바꿈'],['none','한 줄씩 · 넘침 자르기']],o.wrapping),row(btn('headline','제목'),btn('bodyType','본문'),btn('captionType','캡션')))
  }
  if(single&&o.kind==='image')h+=sec('색상과 초점',field('saturation','채도',o.saturation??0,-1,1,.01,'range'),field('hue','색조 °',o.hue??0,-180,180,1,'range'),field('blur','흐림',o.blur??0,0,40,1,'range'),row(btn('resetColor','전체 보정 초기화')))
- return h+sec('효과',choice('blend',[['source-over','일반'],['multiply','곱하기'],['screen','스크린'],['overlay','오버레이'],['darken','어둡게'],['lighten','밝게'],['soft-light','소프트 라이트'],['difference','차이']],o.blend),row(btn('shadow',o.shadow?'✓ 그림자':'그림자 켜기')),o.shadow?row(field('shade','색상',o.shade||'#171223',0,0,1,'color'),field('shadeAlpha','농도 %',o.shadeAlpha??35,0,100))+row(field('offsetX','X',o.offsetX??0),field('offsetY','Y',o.offsetY??10))+field('softness','흐림',o.softness??20,0,300):'')
+ return h+sec('효과',choice('blend',[['source-over','일반'],['multiply','곱하기'],['screen','스크린'],['overlay','오버레이'],['darken','어둡게'],['lighten','밝게'],['soft-light','소프트 라이트'],['difference','차이']],o.blend),single&&o.kind==='text'?'<div id="fxStack"></div>':'',single&&o.kind==='text'&&!o.shadow?'':row(btn('shadow',o.shadow?'✓ 그림자':'그림자 켜기')),o.shadow?row(field('shade','색상',o.shade||'#171223',0,0,1,'color'),field('shadeAlpha','농도 %',o.shadeAlpha??35,0,100))+row(field('offsetX','X',o.offsetX??0),field('offsetY','Y',o.offsetY??10))+field('softness','흐림',o.softness??20,0,300):'')
 }
 async function swapImage(o){
  let input=document.createElement('input');input.type='file';input.accept='image/*'
@@ -324,7 +324,7 @@ if(o.mask){
 mirrorNode(n,o)
 if(im.naturalWidth&&(o.gray||o.contrast||o.light||o.hue||o.saturation||o.blur)){n.photo={max:Math.min(2,W/o.w,H/o.h,2400/Math.max(o.w,o.h)),blur:o.blur||0};n.filters([...(o.gray?[K.Filters.Grayscale]:[]),K.Filters.Contrast,K.Filters.Brighten,...(o.saturation||o.hue?[K.Filters.HSL]:[]),...(o.blur?[K.Filters.Blur]:[])]);n.contrast(o.contrast);n.brightness(o.light);n.hue(o.hue||0);n.saturation(o.saturation||0);if(!preview)tunePhoto(n,true)}
 }
-if(o.kind!=='image')mirrorNode(n,o);decorate(n,o);let duplicate=false,ghost=[]
+if(o.kind==='text')applyTextEffects(n,o,preview);if(o.kind!=='image')mirrorNode(n,o);decorate(n,o);let duplicate=false,ghost=[]
 n.on('mousedown touchstart',e=>{if((tool!=='move'&&!scaled)||space||e.evt.button>0)return;e.cancelBubble=true;duplicate=e.evt.altKey
 if(e.evt.ctrlKey||e.evt.metaKey)return select([o.id],true,true)
 if(e.evt.shiftKey&&sel.includes(o.id)){select(sel.filter(id=>id!==o.id&&(!o.path.length||nodes[id].getAttr('root')!==o.path[0])),true,true);n.stopDrag();return}
@@ -345,7 +345,7 @@ n.on('dragend',()=>{dragGeometry=null;handles?.show();distanceLines.destroyChild
 n.on('dblclick dbltap',()=>{if(o.path.length&&sel.length>1){selectChild(o);return}select([o.id],true,true);if(o.kind==='pen')beginPathEdit(o);if(o.kind==='text')edit(o);if(o.kind==='image')cropEditor(o)})
 return n
 }
-function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
+function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){for(let f of o.fx||[]){for(let k of ['x','y','radius'])f[k]=limit(round(f[k]*n.scaleY()),k==='radius'?0:-500,k==='radius'?160:500)}if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
 const distanceLines=new K.Group({listening:false});ui.add(distanceLines)
 function showDistances(target){
 distanceLines.destroyChildren()
@@ -459,7 +459,7 @@ el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Mal
 if(el.type==='number'||el.type==='range'){v=limit(+v,+el.min,+el.max);if(key==='alpha')v/=100}
 if(['fill','stroke','bg','endColor','shade'].includes(key))logColor(v);if(o)patch(key,v);else{if(key==='preset'){if(!v)return;[d.w,d.h]=v.split(',').map(Number)}else d[key]=v;commit();if(['preset','w','h'].includes(key))fit()}}
 })
-inspector(p,a,scroll);compositePanel(a);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o)
+inspector(p,a,scroll);compositePanel(a);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o);if($('fxStack'))effectPanel(o)
 }
 let uploads=[]
 on('layers',()=>{tab='layers';left()});on('assets',()=>{tab='assets';left()})
@@ -508,6 +508,7 @@ for(let [id,m] of Object.entries(images))if(!/^[\w-]+$/.test(id)||id in Object.p
 for(let f of frames){if(!Array.isArray(f.items)||![f.w,f.h].every(n=>Number.isFinite(n)&&n>=16&&n<=24000)||!/^#[a-f0-9]{6}$/i.test(f.bg))throw Error()
 for(let o of f.items){
 if(o.corners&&(!Array.isArray(o.corners)||o.corners.length!==4||!o.corners.every(Number.isFinite)))throw Error()
+if(o.fx!=null&&(o.kind!=='text'||!validFx(o.fx)))throw Error()
 if(o.matte&&(!Array.isArray(o.path)||!o.path.includes(o.matte.group)||typeof o.matte.group!=='string'||!Number.isFinite(o.matte.feather)||o.matte.feather<0||o.matte.feather>120||!['alpha','luma'].includes(o.matte.mode)))throw Error()
 if(o.axis&&(!Array.isArray(o.axis)||o.axis.length!==4||!o.axis.every(Number.isFinite)))throw Error()
 if(['dashSize','dashGap','fillAlpha','endAlpha'].some(k=>o[k]!=null&&!Number.isFinite(o[k])))throw Error()

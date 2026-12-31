@@ -53,6 +53,7 @@ function listColors(scope){
    if(o.kind==='text')for(let t of Object.values(o.marks||{}))put(t,'color')
   }
   if(o.sw||o.hollow)put(o,'stroke')
+  for(let f of o.fx||[])if(f.type!=='blur')put(f,'color')
   if(o.shadow)put(o,'shade','#171223')
  }
  if(scope==='selection')list().forEach(visit)

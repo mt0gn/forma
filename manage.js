@@ -143,7 +143,9 @@ function resizeType(n,o){
   n.setAttrs({scaleX:1,scaleY:1,width:w,height:mode==='fixed'?h:'auto'})
   if(customType(o)){
    let fresh=typeNode(temp,{width:w,height:h})
-   n.height(fresh.height());n.sceneFunc(fresh.sceneFunc());fresh.destroy()
+   n.height(fresh.height())
+   if(!o.fx?.some(f=>f.on&&f.opacity))n.sceneFunc(fresh.sceneFunc())
+   fresh.destroy()
   }
  })
 }

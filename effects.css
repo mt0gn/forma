@@ -1,0 +1,15 @@
+#fxStack{margin-top:9px}
+.fxHead,.fxBar{display:flex;align-items:center;gap:2px}
+#props .fxHead span{font-weight:600;white-space:nowrap}
+#props #fxKind{min-width:0;flex:1;font-size:11px;margin-left:4px;padding:5px}
+#props #fxStack button{padding:4px;min-width:21px;height:26px;display:flex;align-items:center;justify-content:center}
+#props #fxStack button:hover,#props #fxStack .fxTitle[aria-expanded=true]{background:var(--hover)}
+#props #fxStack .fxTitle{flex:1;font-size:11px;justify-content:flex-start;gap:6px;white-space:nowrap}
+.fxTitle:before{content:'';display:inline-block;width:11px;height:11px;background:var(--sample,linear-gradient(115deg,#777,transparent));border-radius:3px;box-shadow:0 0 0 1px #8885}
+.fxBar{cursor:grab;margin:4px 0}
+.fxBar.fxOver{box-shadow:inset 0 -2px var(--accent)}
+.fxMuted .fxTitle,.fxMuted button:first-child{opacity:.45;text-decoration:line-through}
+.fxControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--input);padding:8px;border-radius:6px;align-items:end}
+#props .fxControls label{display:block;min-width:0;font-size:11px}
+#props .fxControls input,#props #fxStack .fxControls button{width:100%;background:var(--bg);margin-top:3px;height:28px}
+#props #fxStack .fxControls input[type=color]{padding:2px;cursor:pointer}

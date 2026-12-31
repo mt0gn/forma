@@ -262,7 +262,7 @@ function actionSearch(entries){
  input.value='';input.oninput=search
  input.onkeydown=e=>{
   if(e.isComposing)return
-  if(e.key==='Enter'){e.preventDefault();buttons[index]?.click()}
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();buttons[index]?.click()}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();highlight(index+(e.key==='ArrowDown'?1:-1))}
  }
  result.setAttribute('role','listbox');input.setAttribute('role','combobox');input.setAttribute('aria-controls','matches');input.setAttribute('aria-expanded','true')

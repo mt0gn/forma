@@ -122,7 +122,7 @@ function styleOptions(){
  ['선','stroke sw strokeMode dashSize dashGap'],
  ['모서리','radius corners'],['불투명도 · 혼합','alpha blend'],
  ['그림자','shadow shade softness offsetX offsetY shadeAlpha'],
- ['문자',typeStyle.join(' '),'text'],['사진 보정',photoStyle.join(' '),'image']
+ ['문자',typeStyle.filter(k=>k!=='fx').join(' '),'text'],['텍스트 효과','fx','text'],['사진 보정',photoStyle.join(' '),'image']
 ]
  let a=list(),source=a.at(-1)
  if(!source)return

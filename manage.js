@@ -112,14 +112,17 @@ function previewCopy(o,state){
  if(index<0)return
  const temp={...o,...state}
  measureType(temp)
+ const original=d.items
+ if(o.flow)d.items=d.items.map(t=>t.flow?{...t,flow:{...t.flow}}:t)
  d.items[index]=temp
  try{
+  if(o.flow){temp.flow={...o.flow};applyFlows()}
   render()
   const n=nodes[o.id]
   if($('boxW'))$('boxW').value=round(n.width())
   if($('boxH'))$('boxH').value=round(n.height())
   if($('edit')&&$('f-text'))$('f-text').value=temp.text
- }finally{d.items[index]=o}
+ }finally{d.items=original;d.items[index]=o}
 }
 function textProps(o){
  return {text:o.casing==='upper'?o.text.toUpperCase():o.casing==='lower'?o.text.toLowerCase():o.text,textDecoration:o.decoration||'',fontSize:o.fs,fontFamily:o.font,fontStyle:(o.bold?'bold ':'')+(o.italic?'italic':'normal'),align:o.align,lineHeight:o.lh,letterSpacing:o.spacing,wrap:o.wrapping||'word'}

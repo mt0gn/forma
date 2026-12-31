@@ -41,6 +41,7 @@ function cleanMattes(){
  }
 }
 function remapMatte(t,map){
+ if(t.flow)t.flow.group=map.get(t.flow.group)
  if(t.matte)t.matte.group=map.get(t.matte.group)
  return t
 }

@@ -28,6 +28,7 @@ function restore(v){chosenFrame=null;paintTarget=spacingKey=null;selectedStop=0;
 function activate(f,focus=false){if(chosenFrame!==f)chosenFrame=null;if(f!==d){X+=(f.left-d.left)*z;Y+=(f.top-d.top)*z;f.title=d.title;d=f;schedule()}sel=[];draw();if(focus)fit();else view()}
 function addBoard(x=Math.max(...boards.map(f=>f.left+f.w))+100,y=d.top,w=d.w,h=d.h,copy=false){
 let f=prep(copy?structuredClone(d):blank(),boards.length);Object.assign(f,{uid:uid(),name:copy?d.name+' 복사본':'프레임 '+(boards.length+1),left:round(x),top:round(y),w:limit(Math.round(w),16,24000),h:limit(Math.round(h),16,24000)})
+if(copy)delete f.template
 if(copy)f.items.forEach(o=>o.id=uid())
 boards.push(f);activate(f);commit();fitAll()}
 function fitBounds(x,y,w,h,widthOnly=false){z=limit(Math.min((stage.width()-66)/w,widthOnly?10:(stage.height()-170)/h),.005,10);X=14+(stage.width()-14-w*z)/2-x*z;Y=widthOnly?82:(stage.height()-h*z)/2-y*z;view()}
@@ -373,7 +374,7 @@ if(grid&&!quiet){let step=Math.max(10,Math.ceil(Math.max(d.w,d.h)/200/10)*10);fo
 otherFrames();updatePhotos();select(sel,false,true);stage.batchDraw()
 }
 function select(ids,panel=true,direct=false){if(chosenFrame&&(panel||ids.length)){chosenFrame=null;frameOutline(false)}if(panel)distanceLines.destroyChildren();if(!direct){let roots=d.items.filter(o=>ids.includes(o.id)&&o.path.length).map(o=>o.path[0]);ids=[...new Set([...ids,...d.items.filter(o=>roots.includes(o.path[0])).map(o=>o.id)])]}sel=ids.filter(id=>nodes[id]&&nodes[id].visible()&&nodes[id].listening());if(panel)for(let o of list())for(let g of o.path)folded.delete(g);tr.keepRatio(scaled||list().some(o=>o.ratio));tr.nodes(sel.map(id=>nodes[id]));designHandles();if(panel)panels()}
-function commit(options){cleanMattes();for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw(options?.keepPanel)}
+function commit(options){cleanMattes();for(let o of d.items)measureChanged(o);applyFlows();let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw(options?.keepPanel)}
 function draw(keepPanel){if(draft&&(d!==draft.owner||draft.target&&!d.items.includes(draft.target)))setTool('move');$('title').value=d.title;render();if(keepPanel!==true)panels();$('undo').disabled=pos<1;$('redo').disabled=pos>=history.length-1}
 function undo(dir){
  if(!history[pos+dir])return
@@ -565,6 +566,7 @@ validatePages(doc)
 for(let [id,m] of Object.entries(images))if(!/^[\w-]+$/.test(id)||id in Object.prototype||!/^data:image\/[\w.+-]+;base64,/.test(m.url))throw Error()
 for(let f of frames){if(!Array.isArray(f.items)||![f.w,f.h].every(n=>Number.isFinite(n)&&n>=16&&n<=24000)||!/^#[a-f0-9]{6}$/i.test(f.bg))throw Error()
 for(let o of f.items){
+if(!validFlow(o))throw Error()
 if(o.corners&&(!Array.isArray(o.corners)||o.corners.length!==4||!o.corners.every(Number.isFinite)))throw Error()
 if(o.fx!=null&&(o.kind!=='text'||!validFx(o.fx)))throw Error()
 if(o.matte&&(!Array.isArray(o.path)||!o.path.includes(o.matte.group)||typeof o.matte.group!=='string'||!Number.isFinite(o.matte.feather)||o.matte.feather<0||o.matte.feather>120||!['alpha','luma'].includes(o.matte.mode)))throw Error()
@@ -604,6 +606,7 @@ if(draft&&k!==' '){
  else return
  return e.preventDefault()
 }
+if(!mod&&e.shiftKey&&k==='a'){e.preventDefault();return e.altKey?removeFlow():createFlow()}
 if(mod&&e.shiftKey&&k==='k')$('files').click()
 else if(mod&&(k==='k'||e.code==='Slash'))commands()
 else if(mod&&e.shiftKey&&k==='l')toggleItems('lock')

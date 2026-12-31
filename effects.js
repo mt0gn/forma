@@ -7,20 +7,21 @@ const fxTypes={
  blur:['가우시안 블러','#000000',100,4],
  glow:['글로우','#159aff',90,12],
  neon:['네온','#ff3596',100,16],
- ...printTypes
+ ...printTypes,...graphicTypes
 }
 const fxLimit=12
 function validFx(a){
- return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&typeof f.on==='boolean'&&
+ return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&validGraphic(f)&&typeof f.on==='boolean'&&
  [f.opacity,f.radius,f.x,f.y].every(Number.isFinite)&&f.opacity>=0&&f.opacity<=100&&f.radius>=0&&f.radius<=160&&Math.max(Math.abs(f.x),Math.abs(f.y))<=500)
 }
 function newEffect(type){
  const [,color,opacity,radius,x=0,y=0]=fxTypes[type]
- return printTypes[type]?{type,color,opacity,radius,x:0,y:0,on:true,...printFields(type)}:{type,color,opacity,radius,x,y,on:true}
+ return printTypes[type]?{type,color,opacity,radius,x:0,y:0,on:true,...printFields(type)}:{type,color,opacity,radius,x,y,on:true,...graphicFields(type)}
 }
 function fxPadding(o){
  let pad=0,line=0
  for(let f of o.fx||[])if(f.on&&f.opacity){
+  if(graphicTypes[f.type]){pad+=f.type==="progressive"?3*Math.max(f.startBlur,f.radius):f.radius+2;continue}
   if(printTypes[f.type]){if(f.type==='ink'||f.type==='rough')pad+=3*f.radius;continue}
   if(f.type==='outline')line+=f.radius
   else if(f.type!=='inner')pad+=3*f.radius+Math.max(Math.abs(f.x),Math.abs(f.y))
@@ -58,6 +59,7 @@ function rasterType(o,node,ratio,pad){
   const strength=f.opacity/100,r=f.radius*ratio
   if(printTypes[f.type]){applyPrint(work,f,ratio,pad);continue}
   temp.clearRect(0,0,w,h)
+  if(graphicTypes[f.type]){graphicPass(work,temp,f,ratio,node);continue}
   if(f.type==='blur'){
    fxPaint(temp,work.canvas,'source-over',1,r)
    if(strength===1)work.clearRect(0,0,w,h)
@@ -124,9 +126,11 @@ function applyTextEffects(n,o,preview){
  })
 }
 function effectCommands(entries){
+ if(list().some(t=>t.kind==='text'))entries.push(['효과 프리셋 · Effect presets',showPresets])
  if(!$('fxStack')||list().length!==1)return
  const aliases={drop:'Drop shadow',inner:'Inner shadow',outline:'Stroke outline',blur:'Layer blur',glow:'Glow',neon:'Neon'}
  for(let [k,v] of Object.entries(printTypes))aliases[k]=v[5]
+ for(let [k,v] of Object.entries(graphicTypes))aliases[k]=v[6]
  for(let [type,[label]] of Object.entries(fxTypes))entries.push(['텍스트 효과 · '+label+' / '+aliases[type],()=>{
   if($('addFx').disabled)return say('레이어당 최대 12개까지 추가할 수 있어요.')
   const section=$('fxStack').closest('section')
@@ -147,10 +151,10 @@ function effectPanel(o){
  head.innerHTML='<span>텍스트 효과</span><select id="fxKind" aria-label="추가할 효과"></select><button id="addFx" title="효과 추가">＋</button>'
  holder.append(head)
  const selector=$('fxKind')
- for(let print of [false,true]){
-  const group=document.createElement('optgroup');group.label=print?'인쇄 질감':'기본 효과'
-  for(let [type,[name]] of Object.entries(fxTypes))if(!!printTypes[type]===print)group.append(new Option(name,type))
-  selector.append(group)
+ for(let [title,types] of [['기본 효과',Object.keys(fxTypes).filter(t=>!printTypes[t]&&!graphicTypes[t])],['인쇄 질감',Object.keys(printTypes)],['그래픽 효과',Object.keys(graphicTypes)]]){
+  const g=document.createElement('optgroup');g.label=title
+  for(let t of types)g.append(new Option(fxTypes[t][0],t))
+  selector.append(g)
  }
  function reveal(){
   const active=document.querySelector('#fxStack .fxControls')
@@ -205,6 +209,7 @@ function effectPanel(o){
    let raf=0
    function apply(){
     f[key]=key==='color'?input.value:limit(+input.value,min,max)
+    if(key==='copies')f[key]=Math.round(f[key])
     if(key==='color')title.style.setProperty('--sample',input.value)
    }
    input.oninput=()=>{
@@ -219,7 +224,12 @@ function effectPanel(o){
   if(hasFxColor(f))field('color','색상')
   field('opacity','불투명도 %',0,100)
   const info=printTypes[f.type]
-  if(info){
+  if(graphicTypes[f.type]){
+   if(f.type==='progressive')field('startBlur','시작 흐림 px',0,160)
+   field('radius',f.type==='progressive'?'끝 흐림 px':f.type==='motion'?'길이 px':'거리 px',0,160)
+   field('angle','각도 °',-180,180)
+   if(f.type==='echo')field('copies','잔상 수',1,24)
+  }else if(info){
    field('radius',info[6]+' px',.25,160)
    field('amount',info[7]+' %',0,100)
    if(f.type==='halftone')field('angle','각도 °',-180,180)

@@ -1,0 +1,11 @@
+#presets{width:min(410px,94vw);max-height:88vh;overflow:auto;padding:16px}
+#presetPreview{height:122px;display:grid;place-items:center;overflow:hidden;background:repeating-conic-gradient(#aaa 0 25%,#bbb 0 50%) 0/20px 20px}
+#presetPreview canvas{pointer-events:none;position:static!important;width:auto!important;height:auto!important;max-width:100%;max-height:115px}
+#presetCaption,#presetMessage,#presetList small{color:var(--sub);font-size:11px;display:block;margin:8px 0;overflow-wrap:anywhere}
+#presetQuery{width:100%}
+#presetList{max-height:28vh;overflow:auto;margin-bottom:12px}
+.presetForm,.presetLine{display:flex;align-items:center;gap:4px}
+.presetForm>*:first-child,.presetLine button:first-child{min-width:0;flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.presetLine.picked,.presetLine.picked button:first-child{background:var(--selected)}
+#applyPreset{background:var(--accent);color:white}
+#props #openPresets{width:100%;margin:4px 0}

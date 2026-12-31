@@ -345,7 +345,7 @@ n.on('dragend',()=>{dragGeometry=null;handles?.show();distanceLines.destroyChild
 n.on('dblclick dbltap',()=>{if(o.path.length&&sel.length>1){selectChild(o);return}select([o.id],true,true);if(o.kind==='pen')beginPathEdit(o);if(o.kind==='text')edit(o);if(o.kind==='image')cropEditor(o)})
 return n
 }
-function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){for(let f of o.fx||[]){for(let k of ['x','y','radius'])f[k]=limit(round(f[k]*n.scaleY()),k==='radius'?0:-500,k==='radius'?160:500)}if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
+function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){for(let f of o.fx||[]){for(let k of ['x','y','radius','startBlur'])if(Number.isFinite(f[k]))f[k]=limit(round(f[k]*n.scaleY()),k==='x'||k==='y'?-500:0,k==='x'||k==='y'?500:160)}if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
 const distanceLines=new K.Group({listening:false});ui.add(distanceLines)
 function showDistances(target){
 distanceLines.destroyChildren()
@@ -459,7 +459,7 @@ el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Mal
 if(el.type==='number'||el.type==='range'){v=limit(+v,+el.min,+el.max);if(key==='alpha')v/=100}
 if(['fill','stroke','bg','endColor','shade'].includes(key))logColor(v);if(o)patch(key,v);else{if(key==='preset'){if(!v)return;[d.w,d.h]=v.split(',').map(Number)}else d[key]=v;commit();if(['preset','w','h'].includes(key))fit()}}
 })
-inspector(p,a,scroll);compositePanel(a);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o);if($('fxStack'))effectPanel(o)
+inspector(p,a,scroll);compositePanel(a);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o);if($('fxStack'))effectPanel(o);presetButton(a)
 }
 let uploads=[]
 on('layers',()=>{tab='layers';left()});on('assets',()=>{tab='assets';left()})

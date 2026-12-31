@@ -55,7 +55,7 @@ function newPage(source){
   f.uid=uid()
   let map=new Map(),groups={}
   for(let t of f.items){
-   t.id=uid();t.path=t.path.map(g=>{if(!map.has(g))map.set(g,uid());groups[map.get(g)]=f.groups[g]||'그룹';return map.get(g)})
+   t.id=uid();t.path=t.path.map(g=>{if(!map.has(g))map.set(g,uid());groups[map.get(g)]=f.groups[g]||'그룹';return map.get(g)});remapMatte(t,map)
   }
   f.groups=groups
  }
@@ -135,7 +135,7 @@ function initNavigation(){
 }
 
 function matchesLayer(f,o){
- let match=!searchType||o.kind===searchType||searchType==='mask'&&o.mask||searchType==='locked'&&o.lock||searchType==='hidden'&&o.hide||searchType==='shape'&&['rect','ellipse','line','arrow','star','polygon'].includes(o.kind)
+ let match=!searchType||o.kind===searchType||searchType==='mask'&&(o.mask||o.matte)||searchType==='locked'&&o.lock||searchType==='hidden'&&o.hide||searchType==='shape'&&['rect','ellipse','line','arrow','star','polygon'].includes(o.kind)
  return match&&(!layerQuery||[o.name,o.kind==='text'?o.text:'',...o.path.map(g=>f.groups[g])].join(' ').toLowerCase().includes(layerQuery))
 }
 function breadcrumb(){

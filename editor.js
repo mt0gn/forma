@@ -77,14 +77,14 @@ if(hits.length&&!hits.some(o=>sel.includes(o.id)))select([hits[0].id])
 context(e,[...(sel.length?actions():[['새 프레임',()=>addBoard(p.x+d.left,p.y+d.top)],['프레임 복제',()=>addBoard(undefined,undefined,undefined,undefined,true)],['전체 보기',fitAll]]),...hits.map(o=>['선택 › '+o.name,()=>select([o.id],true,true)])])
 if(hits.length)Array.from($('menu').children).slice(-hits.length).forEach((b,i)=>b.dataset.oid=hits[i].id)
 }
-function clones(arr,dx=20,dy=20){let map=new Map();return arr.map(o=>({...structuredClone(o),id:uid(),x:o.x+dx,y:o.y+dy,path:o.path.map(g=>{if(!map.has(g)){let id=uid();map.set(g,id);d.groups[id]=d.groups[g]||'그룹'}return map.get(g)})}))}
+function clones(arr,dx=20,dy=20){let map=new Map();return arr.map(o=>remapMatte({...structuredClone(o),id:uid(),x:o.x+dx,y:o.y+dy,path:o.path.map(g=>{if(!map.has(g)){let id=uid();map.set(g,id);d.groups[id]=d.groups[g]||'그룹'}return map.get(g)})},map))}
 function branch(el,items,depth=0){
 let seen=new Set()
 for(let o of items.slice().reverse()){
 let g=o.path[depth];if(g&&seen.has(g))continue;seen.add(g)
 let a=g?d.items.filter(v=>v.path[depth]===g):[o],ids=a.map(v=>v.id),b=document.createElement('div')
 b.dataset.oid=o.id;b.className='layer'+(ids.every(id=>sel.includes(id))?' selected':'');b.style.paddingLeft=5+depth*13+'px';b.draggable=true
-b.innerHTML=(g?'<button class="caret">'+(folded.has(g)&&!layerQuery&&!searchType?'▸':'▾')+'</button>◇':o.src?'<img draggable="false">':svg(o.kind,15))+'<span class="grow">'+esc(g?d.groups[g]||'그룹':(o.mask?'◩  ':'')+o.name)+'</span><button title="표시 전환" style="opacity:'+(a.every(v=>v.hide)?.3:1)+'">'+svg('eye',14)+'</button><button title="잠금">'+svg(a.every(v=>v.lock)?'lock':'unlock',14)+'</button>'
+b.innerHTML=(g?'<button class="caret">'+(folded.has(g)&&!layerQuery&&!searchType?'▸':'▾')+'</button>◇':o.src?'<img draggable="false">':svg(o.kind,15))+'<span class="grow">'+esc(g?d.groups[g]||'그룹':(o.mask||o.matte?'◩  ':'')+o.name)+'</span><button title="표시 전환" style="opacity:'+(a.every(v=>v.hide)?.3:1)+'">'+svg('eye',14)+'</button><button title="잠금">'+svg(a.every(v=>v.lock)?'lock':'unlock',14)+'</button>'
 setupName(b,o,g);if(a.every(t=>t.lock))b.classList.add('locked');if(!g&&o.src)b.querySelector('img').src=pool[o.src].url
 b.onclick=e=>{if(b.querySelector('input'))return;let c=e.target.closest('button');if(c?.className==='caret'){folded.has(g)?folded.delete(g):folded.add(g);return left()}
 if(c){let k=c===b.lastChild?'lock':'hide',flag=!a.every(v=>v[k]);a.forEach(v=>v[k]=flag);return commit()}
@@ -131,33 +131,6 @@ function outline(o){
  let u=x*.55228475,v=y*.55228475
  if(x===.5&&y===.5)return [anchor(.5,0,u,0),anchor(1,.5,0,v),anchor(.5,1,-u,0),anchor(0,.5,0,-v)]
  return [[x,0,x-u,0,x,0],[1-x,0,1-x,0,1-x+u,0],[1,y,1,y-v,1,y],[1,1-y,1,1-y,1,1-y+v],[1-x,1,1-x+u,1,1-x,1],[x,1,x,1,x-u,1],[0,1-y,0,1-y+v,0,1-y],[0,y,0,y,0,y-v]]
-}
-function maskPair(a){
- let image=a.find(t=>t.kind==='image'),shape=a.find(t=>['ellipse','rect','star','polygon'].includes(t.kind)||t.kind==='pen'&&t.closed)
- return a.length===2&&image&&!image.mask&&shape?[image,shape]:null
-}
-function applyMask(){
- let pair=maskPair(list())
- if(!pair)return say('이미지 한 장과 닫힌 도형 하나를 선택하세요')
- let [im,shape]=pair,points=transformPath(transformPath(outline(shape),shape),im,true)
- if([0,1].some(i=>points.every(p=>p[i]<0&&p[i+2]<0&&p[i+4]<0)||points.every(p=>p[i]>1&&p[i+2]>1&&p[i+4]>1)))return say('도형을 사진 위에 겹쳐 주세요')
- im.mask={points,shape,base:[im.x,im.y,im.w,im.h,im.angle],index:d.items.indexOf(shape)}
- d.items.splice(im.mask.index,1);sel=[im.id];commit()
-}
-function releaseMask(im){
- let {shape,points,base,index}=im.mask
- let v={...shape,id:uid(),path:[...im.path]}
- if(base&&im.w===base[2]&&im.h===base[3]&&im.angle===base[4]){
-  v.x+=im.x-base[0];v.y+=im.y-base[1]
- }else fitPath(v,transformPath(points,im),true)
- delete im.mask
- d.items.splice(Math.min(index,d.items.length),0,v);sel=[im.id,v.id];commit()
-}
-function maskActions(){
- let a=list()
- if(maskPair(a))return [['클리핑 마스크 만들기',applyMask]]
- if(a.length===1&&a[0].mask)return [['마스크 편집',()=>beginPathEdit(a[0])],['마스크 해제',()=>releaseMask(a[0])]]
- return []
 }
 function fitPath(o,pts,closed){
  let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys)
@@ -348,9 +321,10 @@ if(o.mask){
   n[method](function(c,s){c.save();c.beginPath();tracePath(c,o.mask.points,true,s.width(),s.height());c.clip();draw.call(s,c,s);c.restore()})
  }
 }
+mirrorNode(n,o)
 if(im.naturalWidth&&(o.gray||o.contrast||o.light||o.hue||o.saturation||o.blur)){n.photo={max:Math.min(2,W/o.w,H/o.h,2400/Math.max(o.w,o.h)),blur:o.blur||0};n.filters([...(o.gray?[K.Filters.Grayscale]:[]),K.Filters.Contrast,K.Filters.Brighten,...(o.saturation||o.hue?[K.Filters.HSL]:[]),...(o.blur?[K.Filters.Blur]:[])]);n.contrast(o.contrast);n.brightness(o.light);n.hue(o.hue||0);n.saturation(o.saturation||0);if(!preview)tunePhoto(n,true)}
 }
-decorate(n,o);let duplicate=false,ghost=[]
+if(o.kind!=='image')mirrorNode(n,o);decorate(n,o);let duplicate=false,ghost=[]
 n.on('mousedown touchstart',e=>{if((tool!=='move'&&!scaled)||space||e.evt.button>0)return;e.cancelBubble=true;duplicate=e.evt.altKey
 if(e.evt.ctrlKey||e.evt.metaKey)return select([o.id],true,true)
 if(e.evt.shiftKey&&sel.includes(o.id)){select(sel.filter(id=>id!==o.id&&(!o.path.length||nodes[id].getAttr('root')!==o.path[0])),true,true);n.stopDrag();return}
@@ -399,7 +373,7 @@ if(grid&&!quiet){let step=Math.max(10,Math.ceil(Math.max(d.w,d.h)/200/10)*10);fo
 otherFrames();updatePhotos();select(sel,false,true);stage.batchDraw()
 }
 function select(ids,panel=true,direct=false){if(chosenFrame&&(panel||ids.length)){chosenFrame=null;frameOutline(false)}if(panel)distanceLines.destroyChildren();if(!direct){let roots=d.items.filter(o=>ids.includes(o.id)&&o.path.length).map(o=>o.path[0]);ids=[...new Set([...ids,...d.items.filter(o=>roots.includes(o.path[0])).map(o=>o.id)])]}sel=ids.filter(id=>nodes[id]&&nodes[id].visible()&&nodes[id].listening());if(panel)for(let o of list())for(let g of o.path)folded.delete(g);tr.keepRatio(scaled||list().some(o=>o.ratio));tr.nodes(sel.map(id=>nodes[id]));designHandles();if(panel)panels()}
-function commit(){for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw()}
+function commit(){cleanMattes();for(let o of d.items)measureChanged(o);let s=JSON.stringify(state());if(history[pos]!==s){history.splice(pos+1);history.push(s);if(history.length>80)history.shift();pos=history.length-1;dirty=true;schedule()}draw()}
 function draw(){if(draft&&(d!==draft.owner||draft.target&&!d.items.includes(draft.target)))setTool('move');$('title').value=d.title;render();panels();$('undo').disabled=pos<1;$('redo').disabled=pos>=history.length-1}
 function undo(dir){
  if(!history[pos+dir])return
@@ -456,7 +430,7 @@ let h=sec(a.length>1?a.length+'개 선택':'레이어',a.length===1?field('name'
 const masks=maskActions()
 if(masks.length)h=sec('클리핑 마스크',row(...masks.map(([title],i)=>btn('maskAction'+i,title))))+h
 if(a.length===1&&o.kind==='pen')h=sec('벡터 경로',row(btn('editPoints','점 편집'),btn('closePath',o.closed?'경로 열기':'경로 닫기')))+h
-if(a.length===1&&o.kind==='image'&&!o.mask)h+= '<p class="hint">사진과 겹친 도형을 Shift로 함께 선택하면 클리핑 마스크를 만들 수 있어요.</p>'
+if(a.length===1&&o.kind==='image'&&!o.mask)h+= '<p class="hint">Shift로 글자나 도형을 함께 선택해 마스크를 만드세요.</p>'
 h+=sec('정렬',row(...['⇤','↔','⇥','⤒','↕','⤓'].map((v,i)=>btn('al'+i,v,['왼쪽','가운데','오른쪽','위','중앙','아래'][i]))),a.length>2?row(btn('dx','가로 분배'),btn('dy','세로 분배')):'')
 if(a.length>1||o.path.length)h+=row(btn('group','그룹'),btn('ungroup','그룹 해제'))
 if(a.length===1)h+=sec('위치와 크기',row(field('x','X',o.x),field('y','Y',o.y)),row(field('w','너비',o.w,1),o.kind==='text'?field('fs','글자 크기',o.fs,1,3000):field('h','높이',o.h,1)),!['text','line'].includes(o.kind)?row(btn('ratio',o.ratio?'✓ 비율 유지':'비율 자유')):'',row(field('angle','회전 °',o.angle,-360,360),field('alpha','불투명도 %',o.alpha*100,0,100)))
@@ -485,7 +459,7 @@ el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Mal
 if(el.type==='number'||el.type==='range'){v=limit(+v,+el.min,+el.max);if(key==='alpha')v/=100}
 if(['fill','stroke','bg','endColor','shade'].includes(key))logColor(v);if(o)patch(key,v);else{if(key==='preset'){if(!v)return;[d.w,d.h]=v.split(',').map(Number)}else d[key]=v;commit();if(['preset','w','h'].includes(key))fit()}}
 })
-inspector(p,a,scroll);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o)
+inspector(p,a,scroll);compositePanel(a);reusePanel(a);if(a.length===1&&o.kind==='text')typeControls(o)
 }
 let uploads=[]
 on('layers',()=>{tab='layers';left()});on('assets',()=>{tab='assets';left()})
@@ -534,6 +508,7 @@ for(let [id,m] of Object.entries(images))if(!/^[\w-]+$/.test(id)||id in Object.p
 for(let f of frames){if(!Array.isArray(f.items)||![f.w,f.h].every(n=>Number.isFinite(n)&&n>=16&&n<=24000)||!/^#[a-f0-9]{6}$/i.test(f.bg))throw Error()
 for(let o of f.items){
 if(o.corners&&(!Array.isArray(o.corners)||o.corners.length!==4||!o.corners.every(Number.isFinite)))throw Error()
+if(o.matte&&(!Array.isArray(o.path)||!o.path.includes(o.matte.group)||typeof o.matte.group!=='string'||!Number.isFinite(o.matte.feather)||o.matte.feather<0||o.matte.feather>120||!['alpha','luma'].includes(o.matte.mode)))throw Error()
 if(o.axis&&(!Array.isArray(o.axis)||o.axis.length!==4||!o.axis.every(Number.isFinite)))throw Error()
 if(['dashSize','dashGap','fillAlpha','endAlpha'].some(k=>o[k]!=null&&!Number.isFinite(o[k])))throw Error()
 if(o.stops&&(!Array.isArray(o.stops)||o.stops.length>14||o.stops.some((v,i)=>!hexColor(v.color)||!Number.isFinite(v.at)||v.at<1||v.at>99||i&&v.at<=o.stops[i-1].at||!Number.isFinite(v.alpha)||v.alpha<0||v.alpha>100)))throw Error()
@@ -574,6 +549,7 @@ if(mod&&e.shiftKey&&k==='k')$('files').click()
 else if(mod&&(k==='k'||e.code==='Slash'))commands()
 else if(mod&&e.shiftKey&&k==='l')toggleItems('lock')
 else if(mod&&e.shiftKey&&k==='h')toggleItems('hide')
+else if(!mod&&e.shiftKey&&['h','v'].includes(k)&&sel.length)flipLayers(k==='h'?'flipX':'flipY')
 else if(!mod&&e.shiftKey&&k==='r')setting('rulers',!rulers)
 else if(!mod&&e.shiftKey&&k==='l')setTool('arrow')
 else if(!mod&&e.shiftKey&&e.code==='Digit0')zoom(1/z)
@@ -581,7 +557,7 @@ else if(!mod&&k==='enter')enterGroup(e.shiftKey)
 else if(!mod&&k==='p')setTool('pen')
 else if(!mod&&k==='k')setTool('scale')
 else if(!mod&&k==='i')pickColor()
-else if(mod&&e.altKey&&k==='m'){if(list().length===1&&list()[0].mask)releaseMask(list()[0]);else applyMask()}
+else if(mod&&e.altKey&&k==='m'){toggleMask()}
 else if(k===' '){space=true;setTool(tool)}
 else if(mod&&k==='g'){if(sel.length>1||e.shiftKey)groupItems(e.shiftKey)}
 else if(mod&&e.shiftKey&&k==='e')openOutput()

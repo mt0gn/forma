@@ -103,7 +103,7 @@ function selectedArea(){
  const boxes=list().map(o=>nodes[o.id].getClientRect({relativeTo:layer}))
  if(!boxes.length)return null
  const x=Math.floor(Math.min(...boxes.map(b=>b.x))),y=Math.floor(Math.min(...boxes.map(b=>b.y)))
- return {x,y,w:Math.ceil(Math.max(...boxes.map(b=>b.x+b.width)))-x,h:Math.ceil(Math.max(...boxes.map(b=>b.y+b.height)))-y,items:list(),transparent:true,name:'선택 영역'}
+ return {x,y,w:Math.ceil(Math.max(...boxes.map(b=>b.x+b.width)))-x,h:Math.ceil(Math.max(...boxes.map(b=>b.y+b.height)))-y,items:selectionWithMasks(),transparent:true,name:'선택 영역'}
 }
 function openOutput(){
  const dlg=$('output'),options=$('frameChoices')
@@ -149,6 +149,7 @@ function outputGroup(f){
  try{
   if(!f.transparent)group.add(new K.Rect({width:f.w,height:f.h,fill:f.bg,listening:false}))
   for(let o of f.items)if(!o.hide)group.add(make(o))
+  linkGroup(group,f.items)
   return group
  }catch(e){group.destroy();throw e}
 }
@@ -162,6 +163,8 @@ async function encodeOutput(plan,progress,aborted){
   let full
   try{
    const draw=(top,height)=>group.toCanvas({x:f.x||0,y:(f.y||0)+top/r,width:w/r,height:height/r,pixelRatio:r})
+   // Include neighbouring rows when a soft mask crosses a tile boundary.
+   const overlap=Math.ceil(4*r*f.items.reduce((m,o)=>Math.max(m,o.matte?.feather||0),0))
    // Crop a single raster when safe to preserve identical antialiasing across cuts.
    if(pieces>1&&h<=32000&&w*h<=16000000)full=draw(0,h)
    for(let top=0;top<h;top+=step){
@@ -171,6 +174,13 @@ async function encodeOutput(plan,progress,aborted){
     if(full){
      c=document.createElement('canvas');c.width=w;c.height=height
      c.getContext('2d').drawImage(full,0,-top)
+    }else if(pieces>1&&overlap){
+     const start=Math.max(0,top-overlap),end=Math.min(h,top+height+overlap)
+     if(end-start>32000||(end-start)*w>65000000)throw Error('페더 여백을 위해 분할 높이를 낮춰 주세요.')
+     const tile=draw(start,end-start)
+     c=document.createElement('canvas');c.width=w;c.height=height
+     c.getContext('2d').drawImage(tile,0,start-top)
+     tile.width=0
     }else c=draw(top,height)
     const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'))
     c.width=0;c.height=0

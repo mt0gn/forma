@@ -1,0 +1,8 @@
+#props #matteControls,#props #maskFrom{margin-bottom:8px}
+#props #matteControls label{display:block;min-width:0;flex:1;color:var(--sub);font-size:11px}
+#props #matteControls :is(select,input){margin-top:4px;width:100%}
+#props :is(.flips button,#maskAction0).enabled{background:var(--selected);box-shadow:inset 0 0 0 1px var(--accent)}
+#props .flips button{flex:1}
+#props #maskFrom,#props #maskChild{width:100%;background:var(--input)}
+#props .row:has(#maskAction0){flex-wrap:wrap}
+#props .row:has(#maskAction0) button{flex:auto}

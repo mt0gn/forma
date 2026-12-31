@@ -12,7 +12,7 @@ function measureChanged(o){
 function drawTree(el){
  // Rows close over the model objects. Never reuse across an object replacement.
  const active=tab==='layers'&&!layerQuery&&!searchType
- const key=active&&JSON.stringify([d.groups,[...folded],sel,d.items.map(o=>[o.id,o.name,o.path,o.hide,o.lock,o.src,!!o.mask])])
+ const key=active&&JSON.stringify([d.groups,[...folded],sel,d.items.map(o=>[o.id,o.name,o.path,o.hide,o.lock,o.src,!!(o.mask||o.matte)])])
  if(active&&treeState?.key===key&&treeState.doc===d&&!el.querySelector('input,.dropIn')&&d.items.every((o,i)=>treeState.items[i]===o)){
   breadcrumb();$('scopeLayers').classList.toggle('selected',searchEverywhere);return
  }
@@ -99,6 +99,7 @@ function mountFrame(){
   if(n.photo)previewImages.push(n)
   next.push(n);nodes[o.id]=n
  }
+ linkMattes(d.items,t=>nodes[t.id])
  if(next.length!==children.length||next.some((n,i)=>n!==children[i])){
   const keep=new Set(next),old=children.slice()
   frame.removeChildren()
@@ -128,6 +129,7 @@ function passiveFrame(f,x,y){
    if(n.photo)photos.push(n)
    group.add(n)
   }
+  linkGroup(group,f.items)
   const draw=group.drawScene
   group.drawScene=function(canvas,...args){
    if(canvas===layer.getCanvas()&&outsideView(group))return this

@@ -151,7 +151,7 @@ function inspector(root,a,scroll){
   }
  }
  designPanel(root,a,find)
- opened.push('색상');if(o?.gradient)opened.push('채우기 방식')
+ opened.push('색상','클리핑 마스크');if(o?.gradient)opened.push('채우기 방식')
  for(let s of root.querySelectorAll('section'))collapsible(s,opened.includes(s.querySelector('h3').textContent),kind)
  root.querySelectorAll('input[type=number]').forEach(scrub)
  root.parentElement.scrollTop=lastInspect===key?scroll:0
@@ -178,7 +178,7 @@ function transferGroup(f,keep=true){
    if(!ids.has(g)){let id=uid();ids.set(g,id);f.groups[id]=from.groups[g]||'그룹'}
    return ids.get(g)
   })
-  f.items.push(t)
+  remapMatte(t,ids);f.items.push(t)
  }
  activate(f);sel=items.map(o=>o.id);commit()
 }
@@ -270,7 +270,7 @@ function commands(){
  let entries=[['색상 관리 · Colors / Palette',colorBook],...Object.keys(names).map(k=>[names[k]+'  ·  '+k,()=>$('t-'+k).click()]),['환경설정 · Preferences',preferences],['전체 보기 Shift+1',fitAll],['100% Shift+0',()=>zoom(1/z)],['선택 영역 Shift+2',fitSelected],['눈금자 Shift+R',()=>setting('rulers',!rulers)],['집중 모드 Ctrl+\\',focusView],['단축키 도움말',()=>$('help').click()],['내보내기 · Export',()=>$('png').click()]]
  if(sel.length)entries.unshift(...actions(),['이름 변경 Ctrl+R',renameSelection],['속성 복사 Ctrl+Alt+C',()=>styles(true)],['속성 붙여넣기 Ctrl+Alt+V',()=>styles(false)])
  if($('cropOpen'))entries.unshift(['자르기 · 크롭 · Crop',()=>$('cropOpen').click()])
- if(maskPair(list()))entries.unshift(['클리핑 마스크 · Mask',applyMask])
+ if(sel.length)entries.unshift(['좌우 반전 · Flip horizontal Shift+H',()=>flipLayers('flipX')],['상하 반전 · Flip vertical Shift+V',()=>flipLayers('flipY')]);if(canMask(list()))entries.unshift(['클리핑 마스크 · Mask',toggleMask])
  entries.unshift(['글꼴 검색 · Fonts',fontPicker]);if(sel.length)entries.unshift(['스타일 항목 선택 · Paste properties',styleOptions]);entries.unshift(['복구 지점 · Version history Ctrl+Alt+S',()=>versions()]);actionSearch(entries)
 }
 function workspace(){
@@ -286,7 +286,7 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',openOutput)
  on('export',()=>png())
- on('help',()=>ask('Forma 2.9.4 · 단축키',[
+ on('help',()=>ask('Forma 3.0 · 단축키',[
  'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',
@@ -298,7 +298,7 @@ function workspace(){
  'I 스포이드 · Ctrl+Shift+K 사진 가져오기',
  'Ctrl+K 명령 검색 · Ctrl+R 이름 변경 · Shift+R 눈금자',
  'Ctrl+클릭 내부 선택 · Enter 진입 · Shift+Enter 상위로',
- 'Ctrl+G 그룹 · Ctrl+Shift+G 해제 · Ctrl+Alt+M 마스크',
+ 'Ctrl+G 그룹 · Ctrl+Shift+G 해제 · Ctrl+Alt+M 마스크 · Shift+H/V 좌우/상하 반전',
  'Ctrl+Shift+L 잠금 · Ctrl+Shift+H 숨김 · 레이어 아이콘으로 해제',
  'Alt 가리키기 거리 · Alt 드래그 복제 · Ctrl+D 반복 복제',
  '크기 조절 시 Shift 비율 유지 · Alt 중심 고정',

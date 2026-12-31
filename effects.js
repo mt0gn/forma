@@ -6,20 +6,22 @@ const fxTypes={
  outline:['외곽선','#7557ff',100,3],
  blur:['가우시안 블러','#000000',100,4],
  glow:['글로우','#159aff',90,12],
- neon:['네온','#ff3596',100,16]
+ neon:['네온','#ff3596',100,16],
+ ...printTypes
 }
 const fxLimit=12
 function validFx(a){
- return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&typeof f.on==='boolean'&&
+ return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&typeof f.on==='boolean'&&
  [f.opacity,f.radius,f.x,f.y].every(Number.isFinite)&&f.opacity>=0&&f.opacity<=100&&f.radius>=0&&f.radius<=160&&Math.max(Math.abs(f.x),Math.abs(f.y))<=500)
 }
 function newEffect(type){
  const [,color,opacity,radius,x=0,y=0]=fxTypes[type]
- return {type,color,opacity,radius,x,y,on:true}
+ return printTypes[type]?{type,color,opacity,radius,x:0,y:0,on:true,...printFields(type)}:{type,color,opacity,radius,x,y,on:true}
 }
 function fxPadding(o){
  let pad=0,line=0
  for(let f of o.fx||[])if(f.on&&f.opacity){
+  if(printTypes[f.type]){if(f.type==='ink'||f.type==='rough')pad+=3*f.radius;continue}
   if(f.type==='outline')line+=f.radius
   else if(f.type!=='inner')pad+=3*f.radius+Math.max(Math.abs(f.x),Math.abs(f.y))
  }
@@ -54,6 +56,7 @@ function rasterType(o,node,ratio,pad){
  for(let f of o.fx){
   if(!f.on||!f.opacity)continue
   const strength=f.opacity/100,r=f.radius*ratio
+  if(printTypes[f.type]){applyPrint(work,f,ratio,pad);continue}
   temp.clearRect(0,0,w,h)
   if(f.type==='blur'){
    fxPaint(temp,work.canvas,'source-over',1,r)
@@ -123,6 +126,7 @@ function applyTextEffects(n,o,preview){
 function effectCommands(entries){
  if(!$('fxStack')||list().length!==1)return
  const aliases={drop:'Drop shadow',inner:'Inner shadow',outline:'Stroke outline',blur:'Layer blur',glow:'Glow',neon:'Neon'}
+ for(let [k,v] of Object.entries(printTypes))aliases[k]=v[5]
  for(let [type,[label]] of Object.entries(fxTypes))entries.push(['텍스트 효과 · '+label+' / '+aliases[type],()=>{
   if($('addFx').disabled)return say('레이어당 최대 12개까지 추가할 수 있어요.')
   const section=$('fxStack').closest('section')
@@ -143,7 +147,11 @@ function effectPanel(o){
  head.innerHTML='<span>텍스트 효과</span><select id="fxKind" aria-label="추가할 효과"></select><button id="addFx" title="효과 추가">＋</button>'
  holder.append(head)
  const selector=$('fxKind')
- for(let [type,[name]] of Object.entries(fxTypes))selector.add(new Option(name,type))
+ for(let print of [false,true]){
+  const group=document.createElement('optgroup');group.label=print?'인쇄 질감':'기본 효과'
+  for(let [type,[name]] of Object.entries(fxTypes))if(!!printTypes[type]===print)group.append(new Option(name,type))
+  selector.append(group)
+ }
  function reveal(){
   const active=document.querySelector('#fxStack .fxControls')
   if(active)active.parentElement.scrollIntoView({block:'nearest'})
@@ -153,7 +161,15 @@ function effectPanel(o){
  }
  $('addFx').disabled=stack.length>=fxLimit
  if($('addFx').disabled)$('addFx').title='레이어당 최대 12개'
- on('addFx',()=>{stack.push(newEffect(selector.value));update(stack.length-1)})
+ on('addFx',()=>{
+  const f=newEffect(selector.value)
+  if(f.type==='ink'&&hexColor(o.fill))f.color=o.fill
+  if(f.type==='noise'&&hexColor(o.fill)){
+   const rgb=parseInt(o.fill.slice(1),16)
+   if((rgb>>16)*.21+(rgb>>8&255)*.72+(rgb&255)*.07<112)f.color='#eeeeee'
+  }
+  stack.push(f);update(stack.length-1)
+ })
  function move(i,to){
   if(i===to||to<0||to>=stack.length)return
   stack.splice(to,0,stack.splice(i,1)[0]);update(to)
@@ -169,7 +185,7 @@ function effectPanel(o){
   const title=button(fxTypes[f.type][0]+' 설정','',()=>{fxOpen=fxOpen===i?-1:i;effectPanel(o);reveal()})
   title.className='fxTitle';title.textContent=fxTypes[f.type][0]
   title.setAttribute('aria-expanded',String(fxOpen===i))
-  if(f.type!=='blur')title.style.setProperty('--sample',f.color)
+  if(hasFxColor(f))title.style.setProperty('--sample',f.color)
   if(!f.on)bar.classList.add('fxMuted')
   button('위로','↑',()=>move(i,i-1)).disabled=!i
   button('아래로','↓',()=>move(i,i+1)).disabled=i===stack.length-1
@@ -185,7 +201,7 @@ function effectPanel(o){
   function field(key,label,min,max){
    const el=document.createElement('label'),input=document.createElement('input')
    el.textContent=label;input.type=key==='color'?'color':'number';input.value=f[key];input.id='fx-'+key
-   if(key!=='color'){input.min=min;input.max=max;input.step=1}
+   if(key!=='color'){input.min=min;input.max=max;input.step=key==='radius'&&printTypes[f.type]?0.25:1}
    let raf=0
    function apply(){
     f[key]=key==='color'?input.value:limit(+input.value,min,max)
@@ -200,9 +216,19 @@ function effectPanel(o){
    input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
    el.append(input);controls.append(el)
   }
-  if(f.type!=='blur')field('color','색상')
+  if(hasFxColor(f))field('color','색상')
   field('opacity','불투명도 %',0,100)
-  field('radius',f.type==='outline'?'두께 px':'흐림 px',0,160)
+  const info=printTypes[f.type]
+  if(info){
+   field('radius',info[6]+' px',.25,160)
+   field('amount',info[7]+' %',0,100)
+   if(f.type==='halftone')field('angle','각도 °',-180,180)
+   else{
+    const roll=document.createElement('button');roll.textContent='패턴 변경';roll.title='질감 무늬를 새로 생성'
+    roll.onclick=()=>{f.seed=randomPattern();update(i)}
+    controls.append(roll)
+   }
+  }else field('radius',f.type==='outline'?'두께 px':'흐림 px',0,160)
   if(['drop','inner'].includes(f.type)){field('x','X',-500,500);field('y','Y',-500,500)}
   const dup=document.createElement('button');dup.textContent='복제';dup.disabled=stack.length>=fxLimit
   dup.onclick=()=>{stack.splice(i+1,0,{...f});update(i+1)};controls.append(dup)

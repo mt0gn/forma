@@ -151,6 +151,7 @@ function inspector(root,a,scroll){
   }
  }
  designPanel(root,a,find)
+ vectorPanel(root,a);opened.push('도형 편집');if(a.length===1&&vectorItem(o)){opened.push('효과')}
  layoutPanel(root,a);opened.push('자동 레이아웃','템플릿')
  opened.push('색상','클리핑 마스크');if(o?.gradient)opened.push('채우기 방식')
  for(let s of root.querySelectorAll('section'))collapsible(s,opened.includes(s.querySelector('h3').textContent),kind)
@@ -301,7 +302,7 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',openOutput)
  on('export',()=>png())
- on('help',()=>ask('Forma 3.4 · 단축키',[
+ on('help',()=>ask('Forma 3.4.4 · 단축키',[
  'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',

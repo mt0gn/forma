@@ -87,7 +87,7 @@ function mountFrame(){
  const next=[bg]
  for(let o of d.items){
   const preview=fontPreview&&sel.includes(o.id)&&o.kind==='text'
-  const key=JSON.stringify({...o,x:0,y:0})
+  const key=JSON.stringify({...o,x:0,y:0,loaded:o.paints?.map(b=>cache.get(b.asset)?.naturalWidth)})
   let n=prev[o.id]
   if(!preview&&n?.model===o&&n.signature===key&&!n.attrs.nextMode&&n.rotation()===o.angle&&n.scaleX()===1&&n.scaleY()===1&&n.sourceWidth===(o.src?cache.get(o.src)?.naturalWidth:undefined)){
    if(n.x()!==o.x||n.y()!==o.y)n.position({x:o.x,y:o.y})
@@ -117,7 +117,7 @@ function releaseOverlays(){
  layer.getChildren().filter(e=>e!==frame).forEach(e=>e.destroy())
 }
 function passiveFrame(f,x,y){
- const key=JSON.stringify([f.w,f.h,f.bg,f.transparent,f.items,f.items.map(o=>o.src&&cache.get(o.src)?.naturalWidth)])
+ const key=JSON.stringify([f.w,f.h,f.bg,f.transparent,f.items,f.items.map(o=>o.paints?.map(b=>cache.get(b.asset)?.naturalWidth)||o.src&&cache.get(o.src)?.naturalWidth)])
  let entry=passive.get(f)
  if(!entry||entry.key!==key){
   entry?.group.destroy()

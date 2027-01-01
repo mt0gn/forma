@@ -28,11 +28,11 @@ function fxPadding(o){
   if(f.type==='outline')line+=f.radius
   else if(f.type!=='inner')pad+=3*f.radius+Math.max(Math.abs(f.x),Math.abs(f.y))
  }
- return Math.ceil(pad+line+3)
+ return Math.ceil(pad+line+3+Math.max(0,...(o.paints||[]).map(b=>b.stroke?b.width:0)))
 }
 function fxBounds(o){
  const n=nodes[o.id],box=n.getClientRect({relativeTo:layer})
- if(!o.fx?.some(f=>f.on&&f.opacity))return box
+ if(!o.fx?.some(f=>f.on&&f.opacity)&&!o.paints?.some(b=>b.on&&b.stroke))return box
  const pad=fxPadding(o),a=o.angle*Math.PI/180,p=Math.ceil(pad*(Math.abs(Math.cos(a))+Math.abs(Math.sin(a))))
  return {x:box.x-p,y:box.y-p,width:box.width+p*2,height:box.height+p*2}
 }
@@ -47,7 +47,7 @@ function fxPaint(ctx,src,mode='source-over',opacity=1,blur=0,x=0,y=0){
 }
 function rasterType(o,node,ratio,pad){
  const width=Math.ceil(node.width()+2*pad),height=Math.ceil(node.height()+2*pad)
- const raw={...o,x:0,y:0,angle:0,w:node.width(),h:node.height(),boxMode:node.attrs.nextMode||o.boxMode,fx:null,flipX:false,flipY:false,alpha:1,blend:'source-over',shadow:false}
+ const raw={...o,x:0,y:0,angle:0,w:node.width(),h:node.height(),boxMode:node.attrs.nextMode||o.boxMode,backBlur:0,fx:null,flipX:false,flipY:false,alpha:1,blend:'source-over',shadow:false}
  function stamp(obj){
   const n=make(obj)
   try{return n.toCanvas({x:-pad,y:-pad,width,height,pixelRatio:ratio})}finally{n.destroy()}
@@ -132,12 +132,12 @@ function applyTextEffects(n,o,preview){
  })
 }
 function effectCommands(entries){
- if(list().some(t=>t.kind==='text'))entries.push(['효과 프리셋 · Effect presets',showPresets])
+ if(list().some(t=>t.kind!=='image'))entries.push(['효과 프리셋 · Effect presets',showPresets])
  if(!$('fxStack')||list().length!==1)return
  const aliases={drop:'Drop shadow',inner:'Inner shadow',outline:'Stroke outline',blur:'Layer blur',glow:'Glow',neon:'Neon'}
  for(let [k,v] of Object.entries(printTypes))aliases[k]=v[5]
  for(let [k,v] of Object.entries({...graphicTypes,...finishTypes}))aliases[k]=v[6]
- for(let [type,[label]] of Object.entries(fxTypes))entries.push(['텍스트 효과 · '+label+' / '+aliases[type],()=>{
+ for(let [type,[label]] of Object.entries(fxTypes))entries.push(['레이어 효과 · '+label+' / '+aliases[type],()=>{
   if($('addFx').disabled)return say('레이어당 최대 12개까지 추가할 수 있어요.')
   const section=$('fxStack').closest('section')
   if(section.classList.contains('shut'))section.querySelector('h3').click()
@@ -154,7 +154,7 @@ function effectPanel(o){
  holder.replaceChildren()
  const head=document.createElement('div')
  head.className='fxHead'
- head.innerHTML='<span>텍스트 효과</span><select id="fxKind" aria-label="추가할 효과"></select><button id="addFx" title="효과 추가">＋</button>'
+ head.innerHTML='<span>레이어 효과</span><select id="fxKind" aria-label="추가할 효과"></select><button id="addFx" title="효과 추가">＋</button>'
  holder.append(head)
  const selector=$('fxKind')
  for(let [title,types] of [['기본 효과',Object.keys(fxTypes).filter(t=>!printTypes[t]&&!graphicTypes[t]&&!finishTypes[t])],['인쇄 질감',Object.keys(printTypes)],['그래픽 효과',Object.keys(graphicTypes)],['고급 그래픽',Object.keys(finishTypes)]]){

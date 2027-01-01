@@ -158,6 +158,7 @@ async function encodeOutput(plan,progress,aborted){
  let total=0
  for(let [index,{f,w,h,step,pieces}] of jobs.entries()){
   const images=new Set(f.items.filter(o=>o.src&&!o.hide).map(o=>o.src))
+  for(const o of f.items)for(const b of o.paints||[])if(b.mode==='image'&&pool[b.asset])images.add(b.asset)
   for(let id of images)await preload(id).decode()
   const group=outputGroup(f)
   let full

@@ -17,23 +17,23 @@ function builtInPresets(){
  ].map(([name,fx])=>({name,fx,builtin:true}))
 }
 function presetButton(a){
- const texts=a.filter(t=>t.kind==='text')
+ const texts=a.filter(t=>t.kind!=='image')
  if(!texts.length)return
  const b=document.createElement('button')
  b.id='openPresets';b.textContent='◈  효과 프리셋';b.onclick=showPresets
  const stack=$('fxStack')
  if(stack)stack.before(b)
- else $('browseFonts').after(b)
+ else $('props').prepend(b)
 }
 function showPresets(){
- const texts=list().filter(t=>t.kind==='text')
- if(!texts.length)return say('텍스트를 선택하세요.')
+ const texts=list().filter(t=>t.kind!=='image')
+ if(!texts.length)return say('레이어를 선택하세요.')
  let saved=[]
  try{saved=JSON.parse(localStorage.getItem(presetKey)||'[]').filter(p=>typeof p.name==='string'&&validFx(p.fx)).map(({name,fx})=>({name,fx}))}
  catch{return say('이 브라우저의 프리셋 저장소를 열 수 없어요.')}
  const builtin=builtInPresets(),source=texts[0],dlg=document.createElement('dialog')
  dlg.id='presets'
- dlg.innerHTML=`<div class="vHead"><strong>텍스트 효과 프리셋</strong><button aria-label="닫기" id="presetClose">×</button></div>
+ dlg.innerHTML=`<div class="vHead"><strong>레이어 효과 프리셋</strong><button aria-label="닫기" id="presetClose">×</button></div>
  <div id="presetPreview"></div><div id="presetCaption"></div>
  <input type="search" id="presetQuery" placeholder="이름 또는 효과 검색" aria-label="프리셋 검색">
  <div id="presetList"></div>
@@ -50,7 +50,7 @@ function showPresets(){
  function resetForm(){
   editing=null;name.value='';$('savePreset').textContent='현재 효과 저장'
   $('savePreset').disabled=texts.length!==1||!source.fx?.length
-  message.textContent=$('savePreset').disabled?'저장하려면 효과가 있는 텍스트 하나를 선택하세요.':'내 프리셋은 이 브라우저에 저장됩니다.'
+  message.textContent=$('savePreset').disabled?'저장하려면 효과가 있는 레이어 하나를 선택하세요.':'내 프리셋은 이 브라우저에 저장됩니다.'
  }
  function result(t){
   return [...(mode.value==='append'?t.fx||[]:[]),...selected.fx]

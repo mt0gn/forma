@@ -15,7 +15,7 @@ function printFields(type){
 function validPrint(f){
  return !Object.hasOwn(printTypes,f.type)||(Number.isInteger(f.seed)&&f.seed>=0&&f.seed<=2147483647&&Number.isFinite(f.amount)&&f.amount>=0&&f.amount<=100&&Number.isFinite(f.angle)&&Math.abs(f.angle)<=180)
 }
-function hasFxColor(f){return !['grain','halftone','distress','rough','blur','rgb','plates','motion','progressive'].includes(f.type)}
+function hasFxColor(f){return !['grain','halftone','distress','rough','blur','rgb','plates','motion','progressive','displace','rings'].includes(f.type)}
 function printHash(x,y,seed){
  let t=Math.imul(x,1597334677)^Math.imul(y,3812015801)^seed
  t=Math.imul(t^(t>>>16),0x7feb352d)

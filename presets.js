@@ -8,6 +8,11 @@ function builtInPresets(){
   ['Rush · 속도감',[fx('motion',{radius:32,opacity:78,angle:-12})]],
   ['Fade · 점진적 블러',[fx('progressive',{radius:18})]],
   ['Repeat · 잔상',[fx('echo',{color:'#ff4833',angle:135,copies:4,radius:38})]],
+  ['Varsity · 이중 테두리',[fx('rings')]],
+  ['Block · 입체 활자',[fx('extrude',{radius:14,color:'#ce3524'})]],
+  ['Ripple · 일렁임',[fx('displace',{seed:340,radius:12,grainSize:32})]],
+  ['Silver · 실버 크롬',[fx('chrome')]],
+  ['Gold · 골드 메탈',[fx('chrome',{color:'#dfa241',shine:94,angle:78}),fx('extrude',{color:'#613410',radius:4})]],
   ['Press · 거친 활자',[fx('rough',{radius:2.5}),fx('noise',{color:'#ebdfcc',opacity:45}),fx('distress',{amount:25})]]
  ].map(([name,fx])=>({name,fx,builtin:true}))
 }

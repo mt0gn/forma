@@ -7,20 +7,22 @@ const fxTypes={
  blur:['가우시안 블러','#000000',100,4],
  glow:['글로우','#159aff',90,12],
  neon:['네온','#ff3596',100,16],
- ...printTypes,...graphicTypes
+ ...printTypes,...graphicTypes,...finishTypes
 }
 const fxLimit=12
 function validFx(a){
- return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&validGraphic(f)&&typeof f.on==='boolean'&&
+ return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&validGraphic(f)&&validFinish(f)&&typeof f.on==='boolean'&&
  [f.opacity,f.radius,f.x,f.y].every(Number.isFinite)&&f.opacity>=0&&f.opacity<=100&&f.radius>=0&&f.radius<=160&&Math.max(Math.abs(f.x),Math.abs(f.y))<=500)
 }
 function newEffect(type){
  const [,color,opacity,radius,x=0,y=0]=fxTypes[type]
- return printTypes[type]?{type,color,opacity,radius,x:0,y:0,on:true,...printFields(type)}:{type,color,opacity,radius,x,y,on:true,...graphicFields(type)}
+ return printTypes[type]?{type,color,opacity,radius,x:0,y:0,on:true,...printFields(type)}:{type,color,opacity,radius,x,y,on:true,...graphicFields(type),...finishFields(type)}
 }
 function fxPadding(o){
  let pad=0,line=0
  for(let f of o.fx||[])if(f.on&&f.opacity){
+  if(f.type==='rings'){for(const b of f.bands)line+=b.width+b.gap;continue}
+  if(finishTypes[f.type]){if(f.type!=='chrome')pad+=f.radius+2;continue}
   if(graphicTypes[f.type]){pad+=f.type==="progressive"?3*Math.max(f.startBlur,f.radius):f.radius+2;continue}
   if(printTypes[f.type]){if(f.type==='ink'||f.type==='rough')pad+=3*f.radius;continue}
   if(f.type==='outline')line+=f.radius
@@ -59,6 +61,10 @@ function rasterType(o,node,ratio,pad){
   const strength=f.opacity/100,r=f.radius*ratio
   if(printTypes[f.type]){applyPrint(work,f,ratio,pad);continue}
   temp.clearRect(0,0,w,h)
+  if(f.type==='rings'){line=ringPass(work,temp,f,line,stamp,raw);continue}
+  if(f.type==='extrude'){extrudePass(work,temp,f,ratio);continue}
+  if(f.type==='displace'){displacePass(work,temp,f,ratio,pad);continue}
+  if(f.type==='chrome'){chromePass(work,temp,f,ratio,node);continue}
   if(graphicTypes[f.type]){graphicPass(work,temp,f,ratio,node);continue}
   if(f.type==='blur'){
    fxPaint(temp,work.canvas,'source-over',1,r)
@@ -130,7 +136,7 @@ function effectCommands(entries){
  if(!$('fxStack')||list().length!==1)return
  const aliases={drop:'Drop shadow',inner:'Inner shadow',outline:'Stroke outline',blur:'Layer blur',glow:'Glow',neon:'Neon'}
  for(let [k,v] of Object.entries(printTypes))aliases[k]=v[5]
- for(let [k,v] of Object.entries(graphicTypes))aliases[k]=v[6]
+ for(let [k,v] of Object.entries({...graphicTypes,...finishTypes}))aliases[k]=v[6]
  for(let [type,[label]] of Object.entries(fxTypes))entries.push(['텍스트 효과 · '+label+' / '+aliases[type],()=>{
   if($('addFx').disabled)return say('레이어당 최대 12개까지 추가할 수 있어요.')
   const section=$('fxStack').closest('section')
@@ -151,7 +157,7 @@ function effectPanel(o){
  head.innerHTML='<span>텍스트 효과</span><select id="fxKind" aria-label="추가할 효과"></select><button id="addFx" title="효과 추가">＋</button>'
  holder.append(head)
  const selector=$('fxKind')
- for(let [title,types] of [['기본 효과',Object.keys(fxTypes).filter(t=>!printTypes[t]&&!graphicTypes[t])],['인쇄 질감',Object.keys(printTypes)],['그래픽 효과',Object.keys(graphicTypes)]]){
+ for(let [title,types] of [['기본 효과',Object.keys(fxTypes).filter(t=>!printTypes[t]&&!graphicTypes[t]&&!finishTypes[t])],['인쇄 질감',Object.keys(printTypes)],['그래픽 효과',Object.keys(graphicTypes)],['고급 그래픽',Object.keys(finishTypes)]]){
   const g=document.createElement('optgroup');g.label=title
   for(let t of types)g.append(new Option(fxTypes[t][0],t))
   selector.append(g)
@@ -221,10 +227,11 @@ function effectPanel(o){
    input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
    el.append(input);controls.append(el)
   }
-  if(hasFxColor(f))field('color','색상')
+  if(hasFxColor(f))field('color',f.type==='extrude'?'측면 색':f.type==='chrome'?'금속 색':'색상')
   field('opacity','불투명도 %',0,100)
   const info=printTypes[f.type]
-  if(graphicTypes[f.type]){
+  if(finishTypes[f.type])finishControls(f,controls,field,()=>update(i))
+  else if(graphicTypes[f.type]){
    if(f.type==='progressive')field('startBlur','시작 흐림 px',0,160)
    field('radius',f.type==='progressive'?'끝 흐림 px':f.type==='motion'?'길이 px':'거리 px',0,160)
    field('angle','각도 °',-180,180)
@@ -241,6 +248,6 @@ function effectPanel(o){
   }else field('radius',f.type==='outline'?'두께 px':'흐림 px',0,160)
   if(['drop','inner'].includes(f.type)){field('x','X',-500,500);field('y','Y',-500,500)}
   const dup=document.createElement('button');dup.textContent='복제';dup.disabled=stack.length>=fxLimit
-  dup.onclick=()=>{stack.splice(i+1,0,{...f});update(i+1)};controls.append(dup)
+  dup.onclick=()=>{stack.splice(i+1,0,structuredClone(f));update(i+1)};controls.append(dup)
  })
 }

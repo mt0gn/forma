@@ -13,3 +13,9 @@
 #props .fxControls label{display:block;min-width:0;font-size:11px}
 #props .fxControls input,#props #fxStack .fxControls button{width:100%;background:var(--bg);margin-top:3px;height:28px}
 #props #fxStack .fxControls input[type=color]{padding:2px;cursor:pointer}
+
+#fxStack .ringGrid{grid-column:1/-1;display:grid;grid-template-columns:27px 1fr 1fr 21px 21px 21px;gap:3px;align-items:center;text-align:center;font-size:11px}
+#props #fxStack .ringGrid input{padding:2px;min-width:0;appearance:textfield;font-size:11px}
+#fxStack .ringGrid input::-webkit-inner-spin-button{appearance:none}
+#fxStack .ringGrid+.ringGrid{margin-top:-4px}
+#fxStack .ringGrid button:disabled{opacity:.35}

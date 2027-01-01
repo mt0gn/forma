@@ -4,7 +4,7 @@ const typeSizes=new WeakMap()
 let treeState,dragGeometry,previewImages=[],imageRefresh
 function measureChanged(o){
  if(o.kind!=='text'||!o.boxMode||o.boxMode==='fixed')return
- const key=JSON.stringify([o.text,o.font,o.fs,o.weight,o.bold,o.italic,o.casing,o.spacing,o.lh,o.wrapping,o.stretch,o.tall,o.arc,o.wordGap,o.vertical,o.hollow,o.marks,o.boxMode,o.boxMode==='height'?o.w:null])
+ const key=JSON.stringify([o.text,o.font,o.fs,o.weight,o.bold,o.italic,o.casing,o.spacing,o.lh,o.wrapping,o.stretch,o.tall,o.arc,o.wordGap,o.vertical,o.hollow,o.marks,o.letterPath,o.warp,o.warpAmount,o.warpAxis,o.boxMode,o.boxMode==='height'?o.w:null])
  const prev=typeSizes.get(o)
  if(prev?.key===key){o.w=prev.w;o.h=prev.h;return}
  measureType(o);typeSizes.set(o,{key,w:o.w,h:o.h})

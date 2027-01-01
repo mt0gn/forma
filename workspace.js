@@ -111,8 +111,8 @@ function inspector(root,a,scroll){
    let size=$('f-fs').parentElement
    $('f-font').insertAdjacentHTML('beforebegin','<div id="fontRow" class="row"></div>')
    $('fontRow').append($('f-font'),size)
-   priority=['텍스트','효과','정렬','위치와 크기','글자 형태','타이포그래피','스타일']
-   opened=['텍스트','효과','정렬','위치와 크기']
+   priority=['텍스트','텍스트 변형','효과','정렬','위치와 크기','글자 형태','타이포그래피','스타일']
+   opened=['텍스트','텍스트 변형','효과','정렬','위치와 크기']
   }else if(kind==='image'){
    priority=['클리핑 마스크','이미지 자르기','위치와 크기','이미지 보정','색상과 초점']
    opened=['클리핑 마스크','이미지 자르기','위치와 크기']
@@ -271,6 +271,16 @@ function commands(){
  let entries=[['색상 관리 · Colors / Palette',colorBook],...Object.keys(names).map(k=>[names[k]+'  ·  '+k,()=>$('t-'+k).click()]),['환경설정 · Preferences',preferences],['전체 보기 Shift+1',fitAll],['100% Shift+0',()=>zoom(1/z)],['선택 영역 Shift+2',fitSelected],['눈금자 Shift+R',()=>setting('rulers',!rulers)],['집중 모드 Ctrl+\\',focusView],['단축키 도움말',()=>$('help').click()],['내보내기 · Export',()=>$('png').click()]]
  if(sel.length)entries.unshift(...actions(),['이름 변경 Ctrl+R',renameSelection],['속성 복사 Ctrl+Alt+C',()=>styles(true)],['속성 붙여넣기 Ctrl+Alt+V',()=>styles(false)])
  effectCommands(entries)
+ if($('letterEdit')){
+  entries.push(['글자별 변형 · Transform glyphs',()=>$('letterEdit').click()])
+  for(const [id,label] of [['letterPath','경로 텍스트 · Text on path'],['letterWarp','텍스트 변형 · Warp']]){
+   entries.push([label,()=>{
+    const el=$(id),section=el.closest('section')
+    if(section.classList.contains('shut'))section.querySelector('h3').click()
+    el.scrollIntoView({block:'center'});el.focus()
+   }])
+  }
+ }
  entries.push(['현재 프레임을 템플릿으로 저장',saveTemplate])
  if(activeFlow(list()))entries.push(['자동 레이아웃 해제 · Alt Shift A',removeFlow])
  else if(list().length>1)entries.push(['자동 레이아웃 · Auto layout · Shift A',createFlow])
@@ -291,7 +301,7 @@ function workspace(){
  on('settings',preferences);on('findAction',commands);on('wide',focusView)
  on('png',openOutput)
  on('export',()=>png())
- on('help',()=>ask('Forma 3.2 · 단축키',[
+ on('help',()=>ask('Forma 3.3 · 단축키',[
  'Ctrl+F 레이어 검색 · Ctrl+Alt+R 이름 일괄 변경', 'PageUp / PageDown 이전 / 다음 페이지',
  '색상 관리 · 선택 / 프레임 / 문서 범위에서 색상 교체 · ＋ 팔레트 저장',
  '채우기 방식 · 그라데이션 바를 눌러 색 추가 · 양 끝점을 끌어 방향 조절',

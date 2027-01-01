@@ -14,11 +14,11 @@ function changeCopy(o,next){
   if(k<i)marks[k]=v
   else if(k>=old.length-j)marks[k+diff]=v
  }
- if(i&&o.marks?.[i-1])for(let k=i;k<next.length-j;k++)marks[k]={...o.marks[i-1]}
+ if(i&&o.marks?.[i-1])for(let k=i;k<next.length-j;k++){marks[k]={...o.marks[i-1]};delete marks[k].transform;if(!Object.keys(marks[k]).length)delete marks[k]}
  o.text=next;o.marks=marks
 }
 function customType(o){
- return o.hollow||o.arc||o.vertical||(o.stretch??100)!==100||(o.tall??100)!==100||o.wordGap||o.weight||Object.keys(o.marks||{}).length
+ return o.letterPath||o.warp||o.hollow||o.arc||o.vertical||(o.stretch??100)!==100||(o.tall??100)!==100||o.wordGap||o.weight||Object.keys(o.marks||{}).length
 }
 function typeLayout(o){
  const sx=(o.stretch||100)/100,sy=(o.tall||100)/100,vertical=o.vertical
@@ -35,7 +35,7 @@ function typeLayout(o){
   typeMeasure.font=font
   let width=typeMeasure.measureText(text).width*sx,space=/^\s+$/.test(text)
   let advance=Math.max(.1,(vertical?size*sy:width)+o.spacing+(space?o.wordGap||0:0))
-  if(!vertical&&line.length&&length+width>o.w+.01){
+  if(!vertical&&!o.letterPath&&o.boxMode!=='width'&&line.length&&length+width>o.w+.01){
    if(o.wrapping==='none'){skip=true;continue}
    let cut=o.wrapping==='char'?-1:line.findLastIndex(g=>g.space)
    if(cut>=0&&cut<line.length-1){
@@ -67,12 +67,12 @@ function typeLayout(o){
     gx=offset+len/2+r*Math.sin(t)
     gy+=Math.max(0,-sag)+r*(1-Math.cos(t))
    }
-   glyphs.push({...g,x:gx,y:gy-(g.m.lift||0)*g.size*sy/100,t})
+   glyphs.push({...g,u,x:gx,y:gy-(g.m.lift||0)*g.size*sy/100,t})
    x+=g.advance
   }
   y+=h+Math.abs(sag)
  }
- return {natural,glyphs,sx,sy,height:Math.max(1,vertical?peak:y)}
+ return shapeGlyphs(o,{natural,glyphs,sx,sy,height:Math.max(1,vertical?peak:y)})
 }
 function typeNode(o,a){
  const {glyphs,sx,sy,height}=typeLayout(o)
@@ -83,7 +83,7 @@ function typeNode(o,a){
   if(o.boxMode==='fixed'){c.beginPath();c.rect(0,0,node.width(),node.height());c.clip();c.translate(0,Math.max(0,node.height()-height)*(o.verticalAlign==='middle'?.5:o.verticalAlign==='bottom'?1:0))}
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   for(let g of glyphs){
-   c.save();c.translate(g.x,g.y);c.rotate(g.t);c.scale(sx,sy);c.font=g.font
+   c.save();c.translate(g.x,g.y);c.rotate(g.t);c.scale(sx*(g.zoomX||1),sy*(g.zoomY||1));c.font=g.font
    c.fillStyle=rgba(g.m.color||o.fill,o.fillAlpha)
    if(o.gradient&&!g.m.color){
     let local=p=>[((p.x-g.x)*Math.cos(g.t)+(p.y-g.y)*Math.sin(g.t))/sx,((p.y-g.y)*Math.cos(g.t)-(p.x-g.x)*Math.sin(g.t))/sy]
@@ -99,20 +99,21 @@ function typeNode(o,a){
 }
 
 function typePanel(o){
- return sec('글자 형태',row(btn('spanOpen','부분 서식 편집'),btn('hollow',o.hollow?'✓ 윤곽만':'윤곽만')),
+ return letterPanel(o)+sec('글자 형태',row(btn('spanOpen','부분 서식 편집'),btn('hollow',o.hollow?'✓ 윤곽만':'윤곽만')),
  row(field('stretch','가로 비율 %',o.stretch??100,10,500),field('tall','세로 비율 %',o.tall??100,10,500)),
  row(field('wordGap','단어 간격',o.wordGap??0,-100,500),'<label>굵기'+choice('weight',[['','기본'],...['100','200','300','400','500','600','700','800','900'].map(v=>[v,v])],o.weight||'')+'</label>'),
  row(btn('vertical',o.vertical?'✓ 세로쓰기':'세로쓰기'),btn('typeReset','형태 초기화')),
- o.vertical?'<p class="hint">줄바꿈하면 왼쪽에 새 열이 생겨요.</p>':field('arc','곡선 각도 °',o.arc??0,-180,180,1,'range'),
+ o.letterPath?'':o.vertical?'<p class="hint">줄바꿈하면 왼쪽에 새 열이 생겨요.</p>':field('arc','곡선 각도 °',o.arc??0,-180,180,1,'range'),
  o.hollow?'<p class="hint">스타일에서 선 색상과 두께를 조절하세요.</p>':'')
 }
 function bindType(o){
+ bindLetters(o)
  on('spanOpen',()=>spanEditor(o))
- on('vertical',()=>patch('vertical',!o.vertical))
+ on('vertical',()=>{if(o.letterPath)releaseLetters(o);patch('vertical',!o.vertical)})
  on('hollow',()=>{o.hollow=!o.hollow;commit()})
- on('typeReset',()=>{Object.assign(o,{stretch:100,tall:100,wordGap:0,weight:'',arc:0,vertical:false,hollow:false});commit()})
+ on('typeReset',()=>{releaseLetters(o);Object.assign(o,{stretch:100,tall:100,wordGap:0,weight:'',arc:0,vertical:false,hollow:false});commit()})
 }
-function spanEditor(o){
+function spanEditor(o,letters=false){
  const box=document.createElement('dialog'),work=structuredClone(o)
  box.id='richType'
  box.innerHTML='<h2>부분 서식</h2><div id="typePreview"></div><p>아래에서 글자를 드래그해 선택하고 서식을 조절하세요.</p><textarea id="spanText" aria-label="부분 서식 원문"></textarea><p id="spanNote" role="status"></p>'+
@@ -125,12 +126,15 @@ function spanEditor(o){
  const text=$('spanText'),preview=$('typePreview')
  text.value=o.text;work.marks??={}
  function show(){
+  measureType(work)
   let n=make({...work,x:0,y:0,angle:0,alpha:1,blend:'source-over',hide:false})
   let margin=Math.max(work.fs*.6,work.sw,fxPadding(work)),width=n.width()+margin*2,height=n.height()+margin*2
   let canvas=n.toCanvas({x:-margin,y:-margin,width,height,pixelRatio:Math.min(2,1080/width,400/height)})
   canvas.style.cssText='display:block;position:static;max-width:100%;max-height:136px';preview.replaceChildren(canvas);n.destroy()
  }
+ let refreshGlyphs
  function selectRange(){
+  refreshGlyphs?.()
   let a=text.selectionStart,b=text.selectionEnd,m=work.marks[a]||{}
   $('spanNote').textContent=a===b?'서식을 적용할 글자를 선택하세요.':'선택한 부분  “'+text.value.slice(a,Math.min(b,a+36))+(b-a>36?'…':'')+'”'
   $('spanSize').value=m.percent||100;$('spanLift').value=m.lift||0;$('spanColor').value=m.color||work.fill
@@ -162,7 +166,14 @@ function spanEditor(o){
  on('spanCancel',()=>box.close())
  on('spanApply',()=>{o.text=work.text;o.marks=work.marks;box.close();commit()})
  box.onclose=()=>box.remove()
- box.showModal();text.focus();text.select();show();selectRange()
+ box.showModal();text.focus();text.select()
+ if(letters){
+  box.querySelector('h2').textContent='글자별 변형'
+  const first=[...typeSegments.segment(text.value)].find(g=>g.segment!=='\n')
+  if(first)text.setSelectionRange(first.index,first.index+first.segment.length)
+  refreshGlyphs=glyphControls(work,text,show)
+ }
+ show();selectRange()
 }
 
 function trackCopy(el,o){

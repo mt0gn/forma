@@ -346,7 +346,7 @@ n.on('dragend',()=>{dragGeometry=null;handles?.show();distanceLines.destroyChild
 n.on('dblclick dbltap',()=>{if(o.path.length&&sel.length>1){selectChild(o);return}select([o.id],true,true);if(o.kind==='pen')beginPathEdit(o);if(o.kind==='text')edit(o);if(o.kind==='image')cropEditor(o)})
 return n
 }
-function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){for(let f of o.fx||[]){for(let k of ['x','y','radius','startBlur'])if(Number.isFinite(f[k]))f[k]=limit(round(f[k]*n.scaleY()),k==='x'||k==='y'?-500:0,k==='x'||k==='y'?500:160)}if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
+function sync(){for(let o of list()){let n=nodes[o.id];if(n.attrs.nextMode)o.boxMode=n.attrs.nextMode;o.x=round(n.x());o.y=round(n.y());o.angle=round(n.rotation());o.w=Math.max(1,round(n.width()*n.scaleX()));o.h=Math.max(1,round(n.height()*n.scaleY()));if(scaled){if(o.kind==='text')scaleLetters(o,n.scaleY());for(let f of o.fx||[]){for(let k of ['x','y','radius','startBlur'])if(Number.isFinite(f[k]))f[k]=limit(round(f[k]*n.scaleY()),k==='x'||k==='y'?-500:0,k==='x'||k==='y'?500:160)}if(o.corners)o.corners=o.corners.map(v=>round(v*n.scaleY()));for(let k of ['dashSize','dashGap','sw','radius','spacing','wordGap','softness','offsetX','offsetY'])if(o[k])o[k]=round(o[k]*n.scaleY())}if(scaled&&o.kind==='text')o.fs=limit(round(o.fs*n.scaleY()),1,3000)}}
 const distanceLines=new K.Group({listening:false});ui.add(distanceLines)
 function showDistances(target){
 distanceLines.destroyChildren()
@@ -511,7 +511,9 @@ for(let k of ['ratio','bold','italic','gray','shadow','gradient'])if($(k))on(k,(
 if($('resetCrop')){on('resetCrop',()=>{let im=preload(o.src);Object.assign(o,{h:o.w*im.naturalHeight/im.naturalWidth,cx:.5,cy:.5,crop:1,ratio:true});commit()});on('fillFrame',()=>{Object.assign(o,{w:d.w,h:d.h,x:0,y:0,angle:0,ratio:false,crop:1,cx:.5,cy:.5});commit()});on('resetFx',()=>{Object.assign(o,{gray:false,light:0,contrast:0,saturation:0,hue:0,blur:0});commit()})}
 }
 p.querySelectorAll('[id^="f-"]').forEach(el=>{let key=el.id.slice(2)
+if(['pathStart','pathRadius','pathOffset'].includes(key))return
 if(key==='text'&&o){let update=trackCopy(el,o);el.onchange=()=>{update();commit({keepPanel:true})};return}
+if(key==='warpAmount'){el.addEventListener('input',()=>{o.warpAmount=+el.value;measureType(o)})}
 if(el.type==='range'){let out=document.createElement('output');out.style.cssText='float:right;color:#5940dd;font-variant-numeric:tabular-nums';out.textContent=el.value;el.before(out);el.addEventListener('input',()=>out.textContent=el.value)}
 if(el.type==='range'||el.type==='color')el.oninput=()=>{let v=el.type==='range'?+el.value:el.value;if(o)for(let t of a)t[key]=v;else d[key]=v;render()}
 el.onchange=()=>{let v=el.value;if(key==='fontName'){key='font';v=v.trim()||'Malgun Gothic'}if(key==='hex'){if(!/^#[0-9a-f]{6}$/i.test(v))return panels();key=o?'fill':'bg'}
@@ -566,7 +568,7 @@ validatePages(doc)
 for(let [id,m] of Object.entries(images))if(!/^[\w-]+$/.test(id)||id in Object.prototype||!/^data:image\/[\w.+-]+;base64,/.test(m.url))throw Error()
 for(let f of frames){if(!Array.isArray(f.items)||![f.w,f.h].every(n=>Number.isFinite(n)&&n>=16&&n<=24000)||!/^#[a-f0-9]{6}$/i.test(f.bg))throw Error()
 for(let o of f.items){
-if(!validFlow(o))throw Error()
+if(!validShape(o)||!validFlow(o))throw Error()
 if(o.corners&&(!Array.isArray(o.corners)||o.corners.length!==4||!o.corners.every(Number.isFinite)))throw Error()
 if(o.fx!=null&&(o.kind!=='text'||!validFx(o.fx)))throw Error()
 if(o.matte&&(!Array.isArray(o.path)||!o.path.includes(o.matte.group)||typeof o.matte.group!=='string'||!Number.isFinite(o.matte.feather)||o.matte.feather<0||o.matte.feather>120||!['alpha','luma'].includes(o.matte.mode)))throw Error()

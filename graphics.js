@@ -12,6 +12,9 @@ function graphicFields(type){
 }
 function validGraphic(f){
  if(!Object.hasOwn(graphicTypes,f.type))return true
+ if(f.type==='motion')return Number.isFinite(f.angle)&&f.angle>=-180&&f.angle<=360&&
+  ['both','one','fade'].includes(f.directionMode??'both')&&['linear','smooth'].includes(f.falloff??'linear')&&
+  (f.keepOriginal===undefined||typeof f.keepOriginal==='boolean')
  if(!Number.isFinite(f.angle)||Math.abs(f.angle)>180)return false
  if(f.type==='echo')return Number.isInteger(f.copies)&&f.copies>=1&&f.copies<=24
  if(f.type==='progressive')return Number.isFinite(f.startBlur)&&f.startBlur>=0&&f.startBlur<=160
@@ -69,18 +72,36 @@ function graphicPass(work,temp,f,ratio,node){
  }
  const accum=fxLayer(w,h)
  if(f.type==='motion'){
-  // Doubling the sample span at each pass keeps long directional smears inexpensive.
-  const count=Math.max(1,Math.ceil(Math.log2(r+1)))
-  let input=work.canvas
+  const mode=f.directionMode||'both',fade=mode==='fade',linear=fade&&f.falloff!=='smooth'
+  const count=Math.max(1,Math.ceil(Math.log2(r+1))),samples=2**count
+  let input=work.canvas,ramp=work.canvas,spare=linear?fxLayer(w,h):null
+  // Build a normalized box or exponential kernel by doubling the span.
+  // The linear ramp over 2N samples is 1/2 left box + 1/4 each half ramp.
   for(let i=0;i<count;i++){
-   let dest=i%2?accum:temp
+   const dest=i%2?accum:temp,step=r*2**i/(samples-1)
+   const dx=step*c,dy=step*s
+   if(linear){
+    spare.clearRect(0,0,w,h);spare.save();spare.globalCompositeOperation='lighter'
+    spare.globalAlpha=.5;spare.drawImage(input,0,0)
+    spare.globalAlpha=.25;spare.drawImage(ramp,0,0);spare.drawImage(ramp,dx,dy);spare.restore()
+   }
    dest.clearRect(0,0,w,h)
-   const step=r*(2**i)/(2**count-1)/2
-   dest.save();dest.globalAlpha=.5;dest.globalCompositeOperation='lighter'
-   dest.drawImage(input,-step*c,-step*s);dest.drawImage(input,step*c,step*s);dest.restore()
+   const weight=fade&&!linear?1/(1+Math.exp(4*step/r)):.5
+   dest.save();dest.globalCompositeOperation='lighter';dest.globalAlpha=1-weight
+   if(mode==='both')dest.drawImage(input,-dx/2,-dy/2)
+   else dest.drawImage(input,0,0)
+   dest.globalAlpha=weight
+   dest.drawImage(input,mode==='both'?dx/2:dx,mode==='both'?dy/2:dy);dest.restore()
+   if(linear){
+    const prev=ramp;ramp=spare.canvas
+    spare=i===0?fxLayer(w,h):prev.getContext('2d')
+   }
    input=dest.canvas
   }
-  mixGraphic(work,input,amount)
+  const result=linear?ramp:input
+  if(f.keepOriginal)fxPaint(work,result,'destination-over',amount)
+  else mixGraphic(work,result,amount)
+  if(linear){ramp.width=0;spare.canvas.width=0}
  }else{
   // Interpolate adjacent blur bands in the text box's local coordinates.
   const span=Math.max(1,(Math.abs(c)*node.width()+Math.abs(s)*node.height())*ratio)

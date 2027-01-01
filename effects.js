@@ -12,7 +12,7 @@ const fxTypes={
 const fxLimit=12
 function validFx(a){
  return Array.isArray(a)&&a.length<=fxLimit&&a.every(f=>f&&Object.hasOwn(fxTypes,f.type)&&hexColor(f.color)&&validPrint(f)&&validGraphic(f)&&validFinish(f)&&typeof f.on==='boolean'&&
- [f.opacity,f.radius,f.x,f.y].every(Number.isFinite)&&f.opacity>=0&&f.opacity<=100&&f.radius>=0&&f.radius<=160&&Math.max(Math.abs(f.x),Math.abs(f.y))<=500)
+ [f.opacity,f.radius,f.x,f.y].every(Number.isFinite)&&f.opacity>=0&&f.opacity<=100&&f.radius>=0&&f.radius<=(f.type==="motion"?500:160)&&Math.max(Math.abs(f.x),Math.abs(f.y))<=500)
 }
 function newEffect(type){
  const [,color,opacity,radius,x=0,y=0]=fxTypes[type]
@@ -210,7 +210,7 @@ function effectPanel(o){
   controls.className='fxControls';item.append(controls)
   function field(key,label,min,max){
    const el=document.createElement('label'),input=document.createElement('input')
-   el.textContent=label;input.type=key==='color'?'color':'number';input.value=f[key];input.id='fx-'+key
+   el.textContent=label;input.type=key==='color'?'color':'number';input.value=key==='angle'&&f.type==='motion'&&f.angle<0?f.angle+360:f[key];input.id='fx-'+key
    if(key!=='color'){input.min=min;input.max=max;input.step=key==='radius'&&printTypes[f.type]?0.25:1}
    let raf=0
    function apply(){
@@ -232,9 +232,26 @@ function effectPanel(o){
   const info=printTypes[f.type]
   if(finishTypes[f.type])finishControls(f,controls,field,()=>update(i))
   else if(graphicTypes[f.type]){
+   if(f.type==='motion'){
+    function pick(label,key,choices,current){
+     const host=document.createElement('label'),el=document.createElement('select')
+     host.textContent=label;el.id='fx-'+key;el.style.width='100%'
+     for(const [v,name] of choices)el.add(new Option(name,v))
+     el.value=current;host.append(el);controls.append(host)
+     el.onchange=()=>{f[key]=el.value;update(i)}
+    }
+    const mode=f.directionMode||'both'
+    pick('방향 모드','directionMode',[['both','양방향'],['one','단방향'],['fade','점진적 단방향']],mode)
+    const keep=document.createElement('button')
+    keep.id='fx-keepOriginal';keep.textContent=(f.keepOriginal?'✓ ':'')+'원본 유지'
+    keep.setAttribute('aria-pressed',String(!!f.keepOriginal))
+    keep.onclick=()=>{f.keepOriginal=!f.keepOriginal;update(i)}
+    controls.append(keep)
+    if(mode==='fade')pick('감쇠','falloff',[['linear','선형'],['smooth','부드럽게']],f.falloff||'linear')
+   }
    if(f.type==='progressive')field('startBlur','시작 흐림 px',0,160)
-   field('radius',f.type==='progressive'?'끝 흐림 px':f.type==='motion'?'길이 px':'거리 px',0,160)
-   field('angle','각도 °',-180,180)
+   field('radius',f.type==='progressive'?'끝 흐림 px':f.type==='motion'?'길이 px':'거리 px',0,f.type==='motion'?500:160)
+   field('angle','각도 °',f.type==='motion'?0:-180,f.type==='motion'?360:180)
    if(f.type==='echo')field('copies','잔상 수',1,24)
   }else if(info){
    field('radius',info[6]+' px',.25,160)
